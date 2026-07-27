@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Optional
+
+import pint
+from pint import UnitRegistry
+
+_DEFAULT_REGISTRY = UnitRegistry()
+
+
+@dataclass(frozen=True)
+class Conversion:
+    """A reusable conversion between two compatible units.
+
+    The conversion is represented as an affine transform:
+
+    ``target_value = source_value * scale + offset``
+
+    This covers ordinary linear units such as feet/metres and affine
+    temperature conversions such as Celsius/Fahrenheit/Kelvin.
+    """
+
+    source_unit: str
+    target_unit: str
+    scale: float
+    offset: float = 0.0
+
+    def apply(self, value: Any) -> Any:
+        """Convert ``value`` from ``source_unit`` to ``target_unit``."""
+
+        converted = value * self.scale
+        if self.offset != 0:
+            converted = converted + self.offset
+        return converted
+
+    @property
+    def is_identity(self) -> bool:
+        return self.scale == 1 and self.offset == 0
+
+
+def get_conversion(
+    source_unit: Optional[str],
+    target_unit: Optional[str],
+    *,
+    registry: UnitRegistry = _DEFAULT_REGISTRY,
+) -> Conversion:
+    """Return a reusable conversion from ``source_unit`` to ``target_unit``.
+
+    ``None`` is treated as dimensionless/unknown only when both sides are
+    ``None``. In all other cases, Pint will raise for incompatible units.
+    """
+
+    if source_unit == target_unit:
+        unit = source_unit or "dimensionless"
+        return Conversion(unit, unit, 1.0, 0.0)
+
+    if source_unit is None or target_unit is None:
+        raise pint.DimensionalityError(source_unit, target_unit)
+
+    source = registry.Unit(source_unit)
+    target = registry.Unit(target_unit)
+
+    if not source.is_compatible_with(target):
+        raise pint.DimensionalityError(source_unit, target_unit)
+
+    quantity = registry.Quantity
+    zero = quantity(0, source_unit).to(target_unit).magnitude
+    one = quantity(1, source_unit).to(target_unit).magnitude
+
+    scale = one - zero
+    offset = zero
+    return Conversion(source_unit, target_unit, float(scale), float(offset))
+
+
+def convert_value(
+    value: Any,
+    source_unit: Optional[str],
+    target_unit: Optional[str],
+    *,
+    registry: UnitRegistry = _DEFAULT_REGISTRY,
+) -> Any:
+    """Convert ``value`` from ``source_unit`` to ``target_unit``.
+
+    This helper is intended for codebases that use the future analyzer without
+    AST rewriting. The analyzer can prove that an explicit conversion is needed;
+    user code can then call this function directly.
+    """
+
+    return get_conversion(
+        source_unit,
+        target_unit,
+        registry=registry,
+    ).apply(value)
+
+
+# Short alias for user code.  This keeps explicit conversions readable:
+# ``alt_m = convert(alt_ft, "ft", "m")``.
+convert = convert_value

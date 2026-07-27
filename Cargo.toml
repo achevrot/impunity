@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/impunity-rs"]
+resolver = "3"
