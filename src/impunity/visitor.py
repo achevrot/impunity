@@ -82,7 +82,7 @@ class Visitor(ast.NodeTransformer):
     # tuple[module_name, function_name]
     impunity_func: ClassVar[dict[tuple[str, str], Callable[..., Any]]] = {}
     impunity_funcdef: ClassVar[dict[str, ast.FunctionDef]] = {}
-    ureg = UnitRegistry()
+    ureg: ClassVar[UnitRegistry] = UnitRegistry()
     current_module: str = ""
 
     def __init__(
@@ -113,11 +113,10 @@ class Visitor(ast.NodeTransformer):
     def fun_header(self, node: ast.AST) -> str:
         lineno = getattr(node, "lineno", 0)
         # coloffset = getattr(node, "coloffset", 0)
-        firstlineno = getattr(self.fun.__code__, "co_firstlineno", 0)
-        filename = getattr(self.fun.__code__, "co_filename")
-        return (
-            f"{filename}:{firstlineno + lineno - 1} (in {self.fun.__name__}) "
-        )
+        fun: Any = self.fun
+        firstlineno = getattr(fun.__code__, "co_firstlineno", 0)
+        filename = getattr(fun.__code__, "co_filename")
+        return f"{filename}:{firstlineno + lineno - 1} (in {fun.__name__}) "
 
     def get_annotation_unit(self, node: ast.expr) -> Optional[str]:
         """
@@ -146,10 +145,8 @@ class Visitor(ast.NodeTransformer):
                     unit = handle
 
         elif isinstance(node, ast.Subscript):
-            if isinstance(node.slice, ast.Index):
-                if isinstance(node.slice.value, ast.Tuple):  # type: ignore
-                    unit_node = node.slice.value.elts[1]  # type: ignore
-            elif isinstance(node.slice, ast.Tuple):
+            # ast.Index is gone since Python 3.9: the slice is the Tuple
+            if isinstance(node.slice, ast.Tuple):
                 unit_node = node.slice.elts[1]
             if isinstance(unit_node, ast.Constant):
                 unit = unit_node.value
@@ -161,7 +158,7 @@ class Visitor(ast.NodeTransformer):
 
         return unit  # type: ignore
 
-    def visit(self, root: ast.AST) -> ast.AST:
+    def visit(self, root: ast.AST) -> ast.AST:  # ty: ignore[lost-keyword-for-regular-parameter]
         """
         Initiate the visit of the root AST. Returns a checked ast.AST
         eventually modified to keep UoM coherence.
@@ -186,7 +183,7 @@ class Visitor(ast.NodeTransformer):
         if isinstance(fun, ast.FunctionDef):
             cls.impunity_funcdef[fun.name] = fun
         else:
-            cls.impunity_func[fun.__module__, fun.__name__] = fun
+            cls.impunity_func[fun.__module__, fun.__name__] = fun  # ty: ignore[missing-attribute]
 
     @overload
     def get_func(self, name: str, module: None) -> None | ast.FunctionDef: ...
@@ -256,7 +253,7 @@ class Visitor(ast.NodeTransformer):
             and received_unit is not None
         ):
             received_pint_unit = pint.Unit(received_unit)
-            expected_pint_unit = pint.Unit(expected_unit)
+            expected_pint_unit = pint.Unit(expected_unit)  # ty: ignore[invalid-argument-type]
             if received_pint_unit.is_compatible_with(expected_pint_unit):
                 Q_ = self.ureg.Quantity
                 r0 = Q_(0, received_unit)
@@ -359,7 +356,7 @@ class Visitor(ast.NodeTransformer):
 
         if (fun := self.get_func(name, module)) is not None:
             if annotations := getattr(fun, "__annotations__", None):
-                globals = list(self.impunity_func.values())[-1].__globals__
+                globals = list(self.impunity_func.values())[-1].__globals__  # ty: ignore[missing-attribute]
                 locals = fun.__globals__  # type: ignore
                 annotations = {
                     k: v if not isinstance(v, str) else eval(v, globals, locals)
@@ -373,7 +370,7 @@ class Visitor(ast.NodeTransformer):
 
         elif callable(name):
             if annotations := getattr(name, "__annotations__", None):
-                globals = list(self.impunity_func.values())[-1].__globals__
+                globals = list(self.impunity_func.values())[-1].__globals__  # ty: ignore[missing-attribute]
                 locals = name.__globals__  # type: ignore
                 annotations = {
                     k: v if not isinstance(v, str) else eval(v, globals, locals)
@@ -754,7 +751,7 @@ class Visitor(ast.NodeTransformer):
                 )
 
         elif isinstance(node, ast.Call):
-            node = self.generic_visit(node)  # type: ignore
+            node = cast(ast.Call, self.generic_visit(node))
             if isinstance(node.func, ast.Name):
                 id_ = node.func.id
                 module = None
@@ -853,7 +850,7 @@ class Visitor(ast.NodeTransformer):
             res = split_attribute(node.func)
             fun_id = res["prefix"] + "." + res["suffix"]
 
-        if fun_id in __builtins__.keys():  # type: ignore
+        if fun_id in __builtins__.keys():
             node = self.generic_visit(node)  # type: ignore
             return node
 
@@ -1052,7 +1049,7 @@ class Visitor(ast.NodeTransformer):
                 received = (
                     [
                         arg.__metadata__[0] if is_annotated(arg) else arg
-                        for arg in value.unit.__args__
+                        for arg in value.unit.__args__  # ty: ignore[not-iterable]
                     ]
                     if hasattr(value.unit, "__args__")
                     else value.unit
@@ -1128,9 +1125,9 @@ class Visitor(ast.NodeTransformer):
 
             # nested functions
             elif isinstance(ret, ast.Subscript):
-                last_elt = ret.slice.elts[-1]  # type: ignore
+                last_elt = ret.slice.elts[-1]
                 if isinstance(last_elt, ast.Constant):
-                    expected = last_elt.value  # type: ignore
+                    expected = last_elt.value
 
             elif not isinstance(expected := ret, str):
                 # if string annotations, keep going, otherwise stop

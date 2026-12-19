@@ -3,9 +3,7 @@ from __future__ import annotations
 import ast
 import inspect
 import os
-import sys
 import textwrap
-import types
 from pathlib import Path
 
 # from typing_extensions import ParamSpec
@@ -117,13 +115,16 @@ def impunity(
         if ignore:
             return fun
 
+        # F is only bound to Callable: access function attributes through Any
+        fn: Any = fun
+
         # dedent for nested methods
         fun_tree = ast.parse(textwrap.dedent(inspect.getsource(fun)))
 
         visitor = Visitor(fun, ignore_warnings, ignore_methods)
-        if "forward" in fun.__name__:
+        if "forward" in fn.__name__:
             pass
-        fun_tree = visitor.visit(fun_tree)  # type: ignore
+        fun_tree = visitor.visit(fun_tree)
 
         # get the string of the transformed function
         f_str = astor.to_source(fun_tree)
@@ -150,7 +151,7 @@ def impunity(
             # if impunity is called without the decorator synthax
             exec(f_str, visitor.fun_globals, d)
 
-        new_fun = d[fun.__name__]
+        new_fun = d[fn.__name__]
 
         if isinstance(new_fun, type):
             method_list = [
@@ -162,99 +163,30 @@ def impunity(
             for new_method in method_list:
                 origin_method = getattr(fun, new_method.__name__)
                 co_consts = new_method.__code__.co_consts
-                co_lnotab = new_method.__code__.co_lnotab
                 for const in origin_method.__code__.co_consts:
                     if const not in co_consts:
                         co_consts = (*co_consts, const)
 
-                if sys.version_info >= (3, 11):
-                    origin_method.__code__ = types.CodeType(
-                        origin_method.__code__.co_argcount,
-                        origin_method.__code__.co_posonlyargcount,
-                        origin_method.__code__.co_kwonlyargcount,
-                        origin_method.__code__.co_nlocals,
-                        origin_method.__code__.co_stacksize,
-                        origin_method.__code__.co_flags,
-                        new_method.__code__.co_code,
-                        co_consts,
-                        origin_method.__code__.co_names,
-                        origin_method.__code__.co_varnames,
-                        origin_method.__code__.co_filename,
-                        origin_method.__code__.co_name,
-                        origin_method.__code__.co_qualname,
-                        origin_method.__code__.co_firstlineno,
-                        new_method.__code__.co_linetable,
-                        origin_method.__code__.co_exceptiontable,
-                        origin_method.__code__.co_freevars,
-                        origin_method.__code__.co_cellvars,
-                    )
-                else:
-                    origin_method.__code__ = types.CodeType(
-                        origin_method.__code__.co_argcount,
-                        origin_method.__code__.co_posonlyargcount,
-                        origin_method.__code__.co_kwonlyargcount,
-                        origin_method.__code__.co_nlocals,
-                        origin_method.__code__.co_stacksize,
-                        origin_method.__code__.co_flags,
-                        new_method.__code__.co_code,
-                        co_consts,
-                        origin_method.__code__.co_names,
-                        origin_method.__code__.co_varnames,
-                        origin_method.__code__.co_filename,
-                        origin_method.__code__.co_name,
-                        origin_method.__code__.co_firstlineno,
-                        co_lnotab,
-                        origin_method.__code__.co_freevars,
-                        origin_method.__code__.co_cellvars,
-                    )
+                # co_lnotab was removed in Python 3.15: carry the line table
+                # (co_linetable) of the rewritten code instead.
+                origin_method.__code__ = origin_method.__code__.replace(
+                    co_code=new_method.__code__.co_code,
+                    co_consts=co_consts,
+                    co_linetable=new_method.__code__.co_linetable,
+                )
 
         else:
             co_consts = new_fun.__code__.co_consts
-            co_lnotab = new_fun.__code__.co_lnotab
-            for const in fun.__code__.co_consts:
+            for const in fn.__code__.co_consts:
                 if const not in co_consts:
                     co_consts = (*co_consts, const)
 
-            if sys.version_info >= (3, 11):
-                fun.__code__ = types.CodeType(
-                    fun.__code__.co_argcount,
-                    fun.__code__.co_posonlyargcount,
-                    fun.__code__.co_kwonlyargcount,
-                    fun.__code__.co_nlocals,
-                    fun.__code__.co_stacksize,
-                    fun.__code__.co_flags,
-                    new_fun.__code__.co_code,
-                    co_consts,
-                    new_fun.__code__.co_names,
-                    fun.__code__.co_varnames,
-                    fun.__code__.co_filename,
-                    fun.__code__.co_name,
-                    fun.__code__.co_qualname,
-                    fun.__code__.co_firstlineno,
-                    new_fun.__code__.co_linetable,
-                    fun.__code__.co_exceptiontable,
-                    fun.__code__.co_freevars,
-                    fun.__code__.co_cellvars,
-                )
-            else:
-                fun.__code__ = types.CodeType(
-                    fun.__code__.co_argcount,
-                    fun.__code__.co_posonlyargcount,
-                    fun.__code__.co_kwonlyargcount,
-                    fun.__code__.co_nlocals,
-                    fun.__code__.co_stacksize,
-                    fun.__code__.co_flags,
-                    new_fun.__code__.co_code,
-                    co_consts,
-                    new_fun.__code__.co_names,
-                    fun.__code__.co_varnames,
-                    fun.__code__.co_filename,
-                    fun.__code__.co_name,
-                    fun.__code__.co_firstlineno,
-                    new_fun.__code__.co_lnotab,
-                    fun.__code__.co_freevars,
-                    fun.__code__.co_cellvars,
-                )
+            fn.__code__ = fn.__code__.replace(
+                co_code=new_fun.__code__.co_code,
+                co_consts=co_consts,
+                co_names=new_fun.__code__.co_names,
+                co_linetable=new_fun.__code__.co_linetable,
+            )
         return fun
 
     if __func is not None:

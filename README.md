@@ -3,7 +3,7 @@
 ![tests](https://github.com/achevrot/impunity/actions/workflows/run-tests.yml/badge.svg)
 ![Code Coverage](https://img.shields.io/codecov/c/github/achevrot/impunity.svg)
 ![License](https://img.shields.io/pypi/l/impunity.svg)
-![Checked with mypy](https://img.shields.io/badge/mypy-checked-blue.svg)
+[![ty](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ty/main/assets/badge/v0.json)](https://github.com/astral-sh/ty)
 
 **impunity** is a Python library consisting of **a single decorator** function designed to ensure consistency of physical quantities. Compared to other libraries (pint, etc.), it has **a minimal overhead on performance** because physical units are only manipulated through static analysis and disappear at runtime.
 
@@ -31,7 +31,7 @@ poetry install
 
 ## Usage
 
-Full documentation available at [website]()
+Full documentation available at [website](<>)
 
 - The most simple usage consists of using units placed as annotations: code is checked and rewritten if need be.
 
