@@ -521,15 +521,18 @@ class Visitor(ast.NodeTransformer):
             )
 
         elif isinstance(node, ast.Dict):
-            if not node.keys:
-                return QuantityNode(node, None)
-            else:
-                # TODO Sequence[Unit] should we clean?
-                elems = list(map(self.get_node_unit, node.values))
-                return QuantityNode(
-                    ast.Dict(node.keys, [elem.node for elem in elems]),  # type: ignore
-                    [elem.unit for elem in elems],  # type: ignore
-                )
+            # A mapping has no single unit. Convert its values without
+            # unpacking singleton tuples such as dimension labels.
+            def rewrite_value(value: ast.expr) -> ast.expr:
+                if isinstance(value, ast.Tuple):
+                    value.elts = [rewrite_value(item) for item in value.elts]
+                    return value
+                converted = self.get_node_unit(value).node
+                assert converted is not None
+                return converted
+
+            node.values = [rewrite_value(value) for value in node.values]
+            return QuantityNode(node, None)
         elif isinstance(node, ast.Name):
             return QuantityNode(node, self.vars[node.id])
 
