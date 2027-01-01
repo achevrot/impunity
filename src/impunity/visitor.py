@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import importlib.util
 import inspect
 import logging
 import sys
@@ -87,6 +88,35 @@ def parse_file(source: str) -> ast.Module:
         for child in ast.iter_child_nodes(node):
             child.parent = node  # type: ignore
     return tree
+
+
+@lru_cache(maxsize=256)
+def imported_names(source: str) -> list[tuple[str, str, str]]:
+    """Names imported with `from module import name as other` at the top level
+    of a module: list of (module, name, other). The relative modules start
+    with dots."""
+    names = []
+    pending: list[ast.AST] = list(ast.parse(source).body)
+    while pending:
+        node = pending.pop()
+        if isinstance(node, ast.ImportFrom):
+            module = "." * node.level + (node.module or "")
+            names.extend(
+                (module, alias.name, alias.asname or alias.name)
+                for alias in node.names
+            )
+        elif not isinstance(node, SCOPES):
+            pending.extend(ast.iter_child_nodes(node))  # if, try...
+    return names
+
+
+def module_annotations(module: Any) -> Dict[str, Any]:
+    """Annotations of the variables of a module"""
+    try:
+        return getattr(module, "__annotations__", {})
+    except Exception:
+        # Python 3.14 evaluates them now, and some names may be unknown
+        return {}
 
 
 def enclosing_class(fun: Any) -> Optional[ast.ClassDef]:
@@ -447,23 +477,78 @@ class Visitor(ast.NodeTransformer):
     def module_loading(self) -> None:
         # Adding all annotations from own module
         module = sys.modules[self.fun.__module__]
-        for name, anno in getattr(module, "__annotations__", {}).items():
+        for name, anno in module_annotations(module).items():
             unit = self.annotation_unit(anno, module)
             if unit is not None:
                 self.vars[name] = unit
 
+        for name, unit in self.imported_units(module).items():
+            self.vars.setdefault(name, unit)
+
         for var_name, val in self.fun_globals.items():
             if is_annotated(val):
                 self.vars[var_name] = val.__metadata__[0]
-            # from module import name
+            # from module import name, if the source is not available
             if isinstance(val, types.ModuleType):
-                annotations = getattr(val, "__annotations__", {})
+                annotations = module_annotations(val)
                 for name, anno in annotations.items():
                     value = getattr(val, name, None)
                     if name in self.vars or value is None:
                         continue
                     if self.fun_globals.get(name, None) is value:
                         self.vars[name] = self.annotation_unit(anno, val)
+
+    def imported_units(
+        self, module: types.ModuleType, visited: tuple[str, ...] = ()
+    ) -> Dict[str, str]:
+        """Units of the variables imported with `from module import name`.
+
+        Nothing but the source code tells where they come from.
+        """
+        try:
+            lines, _ = inspect.findsource(module)
+            names = imported_names("".join(lines))
+        except (OSError, SyntaxError, TypeError):
+            return {}
+
+        units: Dict[str, str] = {}
+        others: Dict[str, Dict[str, str]] = {}
+        visited = (*visited, module.__name__)
+        package = getattr(module, "__package__", None)
+        missing = object()
+        for source, name, bound in names:
+            try:
+                source = importlib.util.resolve_name(source, package)
+            except ImportError:
+                continue
+            origin = sys.modules.get(source, None)
+            if origin is None or source in visited:
+                continue
+            annotations = module_annotations(origin)
+            if name == "*":
+                public = getattr(origin, "__all__", None)
+                if public is None:
+                    public = [n for n in vars(origin) if n[0] != "_"]
+                pairs = [(n, n) for n in public]
+            else:
+                pairs = [(name, bound)]
+            for name, bound in pairs:
+                value = getattr(origin, name, missing)
+                # not imported yet, or replaced since then
+                if vars(module).get(bound, None) is not value:
+                    continue
+                if name in annotations:
+                    unit = self.annotation_unit(annotations[name], origin)
+                elif callable(value) or isinstance(value, types.ModuleType):
+                    continue
+                else:
+                    # imported from yet another module
+                    if source not in others:
+                        others[source] = self.imported_units(origin, visited)
+                    unit = others[source].get(name, None)
+                if unit is not None:
+                    units[bound] = unit
+        return units
 
     def get_annotations(
         self, name: str, module: None | str = None
@@ -574,7 +659,7 @@ class Visitor(ast.NodeTransformer):
             return self.class_attr.get(node.attr, None)
 
         module = self.get_module(split_attribute(node)["prefix"])
-        annotations = getattr(module, "__annotations__", {})
+        annotations = module_annotations(module)
         return self.annotation_unit(annotations.get(node.attr, None), module)
 
     def annotation_unit(self, annotation: Any, module: Any) -> Optional[str]:
