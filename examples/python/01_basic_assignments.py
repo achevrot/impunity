@@ -32,7 +32,7 @@ def convertible_assignment() -> None:
 def incompatible_assignment() -> None:
     elapsed: Second = 10.0
     altitude: Meter = elapsed  # impunity: error expected m got s
-    assert altitude == elapsed
+    assert altitude == elapsed  # impunity: error expected m got s
 
 
 if __name__ == "__main__":

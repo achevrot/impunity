@@ -34,7 +34,7 @@ def comprehensions() -> None:
     doubled: list[Meter] = [d * 2 for d in distances]  # impunity: ok
     bad: list[Second] = [d for d in distances]  # impunity: error expected s got m
     assert doubled == [2.0, 4.0, 6.0]
-    assert bad == distances
+    assert bad == distances  # impunity: error expected s got m
 
 
 if __name__ == "__main__":

@@ -2,8 +2,9 @@
 name = "impunity-rs"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.88"
+description = "Static checker of physical units in annotated Python code"
+license = "MIT"
 
 [dependencies]
 rustpython-parser = "0.4"
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }

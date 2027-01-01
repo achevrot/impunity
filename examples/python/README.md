@@ -1,13 +1,13 @@
 # Python analyzer fixtures
 
-These files are deliberately plain Python programs. They are not expected to use the current `@impunity` runtime rewriter. Instead, they are fixtures for the future Rust analyzer.
+These files are plain Python programs, checked by the Rust analyzer in its tests (`cargo test`). They do not use the `@impunity` decorator.
 
-Conventions:
+The comments tell what the analyzer must find on each line:
 
-- `# impunity: ok` marks code expected to pass unit analysis.
-- `# impunity: error ...` marks code expected to produce a diagnostic.
-- `# impunity: unsupported ...` marks code that should eventually be diagnosed until support is implemented.
+- `# impunity: ok`: nothing;
+- `# impunity: error <text>`: an error, with this text in the message;
+- `# impunity: unchecked <text>`: the unit of a value is unknown and the annotation is trusted.
 
-All files should remain syntactically valid Python and should compile under the repository's supported Python versions.
+The test fails if a diagnostic is missing, and if there is one on a line without such a comment.
 
-Because the future analyzer does not rewrite AST by default, examples that need runtime conversion should use `impunity.convert(value, source, target)` explicitly. See `11_explicit_converters.py`.
+The analyzer does not rewrite the code: conversions are explicit, with `impunity.convert(value, source, target)` (see `11_explicit_converters.py`) or with a factor (see `13_conversion_factors.py`).

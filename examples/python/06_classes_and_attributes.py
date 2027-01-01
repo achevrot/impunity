@@ -27,7 +27,7 @@ class Vehicle:
         self.altitude += delta  # impunity: ok
 
     def climb_bad(self, delta: Second) -> None:
-        self.altitude += delta  # impunity: error m += s
+        self.altitude += delta  # impunity: error expected m got s
 
     def vertical_speed(self, duration: Second) -> MeterPerSecond:
         return self.altitude / duration  # impunity: ok

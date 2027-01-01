@@ -1,117 +1,87 @@
-use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use impunity_rs::{CheckOptions, CheckResult, Severity, check_path};
-use tracing::{Level, debug, error, info, warn};
-use tracing_subscriber::EnvFilter;
+use impunity_rs::{CheckOptions, Severity, check_paths};
+
+const HELP: &str = "\
+Check the physical units in annotated Python code, without executing it.
+
+Usage: impunity [OPTIONS] [PATH]...
+
+Arguments:
+  [PATH]...  Files and folders to check [default: .]
+
+Options:
+      --strict             Fail if the unit of a value cannot be inferred
+      --search-path <DIR>  Folder with other Python packages used by the code
+  -h, --help               Print help
+  -V, --version            Print version
+
+A diagnostic is ignored if its line contains the comment `# impunity: ignore`.
+
+Exit status: 0 if the units are consistent, 1 if they are not, 2 if the
+arguments are not valid.";
 
 fn main() -> ExitCode {
-    let subscriber = tracing_subscriber::fmt()
-        .with_target(false)
-        .with_writer(std::io::stderr);
-    if let Ok(env_filter) = EnvFilter::try_from_default_env() {
-        subscriber.with_env_filter(env_filter).init();
-    } else {
-        subscriber.with_max_level(Level::WARN).init();
-    }
-
     let mut options = CheckOptions::default();
-    let mut fixture_mode = false;
+    let mut strict = false;
     let mut paths = Vec::new();
 
-    for arg in env::args().skip(1) {
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
         match arg.as_str() {
-            "--fixtures" => {
-                fixture_mode = true;
-                options.fixture_markers = true;
-            }
-            "--no-unsupported-warnings" => options.warn_unsupported = false,
+            "--strict" => strict = true,
+            "--search-path" => match args.next() {
+                Some(path) => options.search_paths.push(PathBuf::from(path)),
+                None => return usage("--search-path needs a folder"),
+            },
             "-h" | "--help" => {
-                print_help();
+                println!("{HELP}");
                 return ExitCode::SUCCESS;
             }
-            _ => paths.push(PathBuf::from(arg)),
+            "-V" | "--version" => {
+                println!("impunity {}", env!("CARGO_PKG_VERSION"));
+                return ExitCode::SUCCESS;
+            }
+            option if option.starts_with('-') => {
+                return usage(&format!("unknown option {option}"));
+            }
+            path => paths.push(PathBuf::from(path)),
         }
     }
-
     if paths.is_empty() {
-        paths.push(PathBuf::from("examples/python"));
+        paths.push(PathBuf::from("."));
     }
 
-    let mut combined = CheckResult::default();
-    for path in paths {
-        debug!(path = %path.display(), "checking path");
-        match check_path(&path, &options) {
-            Ok(result) => {
-                combined.files += result.files;
-                combined.diagnostics.extend(result.diagnostics);
-            }
-            Err(err) => {
-                error!(path = %path.display(), error = %err, "failed to check path");
-                return ExitCode::from(2);
-            }
+    let result = match check_paths(&paths, &options) {
+        Ok(result) => result,
+        Err(err) => return usage(&err.to_string()),
+    };
+    for diagnostic in &result.diagnostics {
+        if strict || diagnostic.severity == Severity::Error {
+            println!("{diagnostic}");
         }
     }
 
-    report(&combined);
-
-    if fixture_mode {
-        info!(
-            files = combined.files,
-            failures = combined.failure_count(),
-            "fixture check completed"
-        );
-        ExitCode::SUCCESS
-    } else if combined.failure_count() > 0 {
+    let errors = result.count(Severity::Error);
+    let unchecked = result.count(Severity::Unchecked);
+    eprintln!(
+        "{} file(s) checked: {errors} error(s), {unchecked} value(s) with an unknown unit{}",
+        result.files,
+        if unchecked > 0 && !strict {
+            " (use --strict to list them)"
+        } else {
+            ""
+        }
+    );
+    if errors > 0 || (strict && unchecked > 0) {
         ExitCode::from(1)
     } else {
         ExitCode::SUCCESS
     }
 }
 
-fn print_help() {
-    println!(
-        "impunity\n\nUsage:\n  impunity [--fixtures] [--no-unsupported-warnings] [PATH ...]\n\nChecks Python files for unit-compatibility diagnostics.\n\nOptions:\n  --fixtures                  Also read `# impunity:` fixture comments and exit success.\n  --no-unsupported-warnings   Do not emit diagnostics for unsupported AST nodes.\n\nEnvironment:\n  RUST_LOG=info|warn|error controls tracing verbosity."
-    );
-}
-
-fn report(result: &CheckResult) {
-    for diagnostic in &result.diagnostics {
-        match diagnostic.severity {
-            Severity::Ok => info!(
-                path = %diagnostic.path.display(),
-                line = diagnostic.line,
-                message = %diagnostic.message,
-                "unit check ok"
-            ),
-            Severity::Warning => warn!(
-                path = %diagnostic.path.display(),
-                line = diagnostic.line,
-                message = %diagnostic.message,
-                "unit warning"
-            ),
-            Severity::Error => error!(
-                path = %diagnostic.path.display(),
-                line = diagnostic.line,
-                message = %diagnostic.message,
-                "unit error"
-            ),
-            Severity::Unsupported => warn!(
-                path = %diagnostic.path.display(),
-                line = diagnostic.line,
-                message = %diagnostic.message,
-                "unsupported unit-analysis construct"
-            ),
-        }
-    }
-
-    eprintln!(
-        "impunity: checked {} file(s), {} ok marker(s), {} warning(s), {} error(s), {} unsupported diagnostic(s)",
-        result.files,
-        result.count(Severity::Ok),
-        result.count(Severity::Warning),
-        result.count(Severity::Error),
-        result.count(Severity::Unsupported),
-    );
+fn usage(message: &str) -> ExitCode {
+    eprintln!("impunity: {message}");
+    ExitCode::from(2)
 }

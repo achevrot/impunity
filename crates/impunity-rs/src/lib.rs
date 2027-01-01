@@ -1,4 +1,4 @@
-//! Rust core and executable support for impunity.
+//! Static checker of physical units in annotated Python code.
 //!
 //! The crate is split into:
 //! - [`units`]: Pint-like unit registry and conversion core.
@@ -9,6 +9,6 @@ pub mod checker;
 pub mod diagnostics;
 pub mod units;
 
-pub use checker::{CheckOptions, CheckResult, check_path, check_python_file};
+pub use checker::{CheckOptions, CheckResult, check_paths, check_source};
 pub use diagnostics::{Diagnostic, Severity};
 pub use units::*;

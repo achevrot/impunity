@@ -30,12 +30,12 @@ def calls() -> None:
     t: Second = 100.0
 
     v1: MeterPerSecond = speed(d_m, t)  # impunity: ok
-    v2: MeterPerSecond = speed(d_ft, t)  # impunity: ok convertible ft -> m
+    v2: MeterPerSecond = speed(d_ft, t)  # impunity: error explicit conversion required ft -> m
     v3: Annotated[float, "ft/s"] = climb(d_ft, t)  # impunity: ok
     v4: Annotated[float, "ft/s"] = climb_inferred(d_ft, t)  # impunity: ok inferred callee unit
     v5: FootPerMinute = climb_inferred(d_ft, t)  # impunity: error explicit conversion required ft/s -> ft/min
     v6: FootPerMinute = climb_inferred(d_ft, t) * S_PER_MIN  # impunity: ok explicit conversion factor
-    bad = speed(t, d_m)  # impunity: error expected m,s got s,m
+    bad = speed(t, d_m)  # impunity: error expected m got s
 
     assert v1 > 0 and v2 > 0 and v3 > 0 and v4 > 0 and v5 > 0 and v6 > 0 and bad > 0
 

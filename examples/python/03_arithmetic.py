@@ -19,7 +19,7 @@ def arithmetic() -> None:
     area: Annotated[float, "m^2"] = x * y  # impunity: ok
     root: Meter = area ** 0.5  # impunity: ok rational exponent
 
-    impossible = x + t  # impunity: error incompatible add m and s
+    impossible = x + t  # impunity: error expected m got s
     bad_power = x ** temp  # impunity: error exponent must be dimensionless
 
     assert total > diff

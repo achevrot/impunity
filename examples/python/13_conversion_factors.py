@@ -22,7 +22,7 @@ def conversion_factor_examples() -> None:
 
     assert abs(altitude_m - 304.8) < 1e-12
     assert duration_s == 120.0
-    assert bad_altitude_m == altitude_ft
+    assert bad_altitude_m == altitude_ft  # impunity: error explicit conversion required ft -> m
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@ def branch_error(flag: bool):
 def loop_conservative(values: list[float]) -> Meter:
     total: Meter = 0.0
     for raw in values:
-        step: Meter = raw
+        step: Meter = raw  # impunity: unchecked assumed in m
         total += step  # impunity: ok AugAssign m += m
     return total
 

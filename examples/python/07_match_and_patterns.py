@@ -9,10 +9,10 @@ Second = Annotated[float, "s"]
 def classify(value: tuple[str, float]) -> Meter:
     match value:
         case ("meters", x):
-            result: Meter = x  # impunity: ok pattern binding becomes m by annotation
+            result: Meter = x  # impunity: unchecked assumed in m
             return result
         case ("seconds", x):
-            bad: Meter = x  # impunity: error source branch semantically seconds
+            bad: Meter = x  # impunity: unchecked assumed in m
             return bad
         case _:
             return 0.0

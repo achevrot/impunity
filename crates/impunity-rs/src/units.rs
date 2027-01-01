@@ -1,7 +1,6 @@
-//! Experimental Rust core for a future strict `impunity` analyzer.
+//! Units, dimensions and conversions.
 //!
-//! This crate intentionally starts with the part that should be independent
-//! from Python parsing: a small dimensional-analysis core.  Frontends for
+//! This part is independent from Python parsing: a small dimensional-analysis core.  Frontends for
 //! Python ASTs, `ty`, mypy/pyright-style integrations, or code rewriting should
 //! translate their own syntax into this core representation instead of putting
 //! unit logic in the frontend.
@@ -9,6 +8,9 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::str::FromStr;
+
+/// Larger numerators and denominators are not sensible exponents.
+pub const MAX_EXPONENT: i32 = 1000;
 
 /// Rational exponent used in dimensional formulae.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -25,14 +27,35 @@ impl Rational {
         if den == 0 {
             return Err(UnitError::InvalidExponent("zero denominator".into()));
         }
+        Ok(Self::reduce(i64::from(num), i64::from(den)))
+    }
+
+    /// Exponents are small numbers: out of range values saturate.
+    fn reduce(num: i64, den: i64) -> Self {
         let sign = if den < 0 { -1 } else { 1 };
-        let num = num * sign;
-        let den = den.abs();
-        let gcd = gcd_i32(num.abs(), den);
-        Ok(Self {
-            num: num / gcd,
-            den: den / gcd,
+        let gcd = gcd(num.abs(), den.abs()) * sign;
+        let clamp = |v: i64| v.clamp(-i64::from(i32::MAX), i64::from(i32::MAX)) as i32;
+        Self {
+            num: clamp(num / gcd),
+            den: clamp(den / gcd),
+        }
+    }
+
+    /// Exact conversion of simple decimal numbers and fractions: 0.5, 3.5, 1/3
+    pub fn from_f64(value: f64) -> Option<Self> {
+        (1..=MAX_EXPONENT).find_map(|den| {
+            let num = value * f64::from(den);
+            let exact = (num - num.round()).abs() < 1e-9 && num.abs() <= f64::from(MAX_EXPONENT);
+            exact.then(|| Self::reduce(num.round() as i64, i64::from(den)))
         })
+    }
+
+    pub fn to_f64(self) -> f64 {
+        f64::from(self.num) / f64::from(self.den)
+    }
+
+    pub fn in_range(self) -> bool {
+        self.num.abs() <= MAX_EXPONENT && self.den <= MAX_EXPONENT
     }
 }
 
@@ -40,8 +63,9 @@ impl std::ops::Add for Rational {
     type Output = Rational;
 
     fn add(self, rhs: Self) -> Self::Output {
-        Rational::new(self.num * rhs.den + rhs.num * self.den, self.den * rhs.den)
-            .expect("addition cannot create a zero denominator")
+        let (a, b) = (i64::from(self.num), i64::from(self.den));
+        let (c, d) = (i64::from(rhs.num), i64::from(rhs.den));
+        Rational::reduce((a * d).saturating_add(c * b), b * d)
     }
 }
 
@@ -68,8 +92,10 @@ impl std::ops::Mul for Rational {
     type Output = Rational;
 
     fn mul(self, rhs: Self) -> Self::Output {
-        Rational::new(self.num * rhs.num, self.den * rhs.den)
-            .expect("multiplication cannot create a zero denominator")
+        Rational::reduce(
+            i64::from(self.num) * i64::from(rhs.num),
+            i64::from(self.den) * i64::from(rhs.den),
+        )
     }
 }
 
@@ -170,6 +196,72 @@ impl UnitDef {
         })
     }
 
+    pub fn is_dimensionless(&self) -> bool {
+        self.dimension.is_dimensionless()
+    }
+
+    fn require_linear(&self) -> Result<(), UnitError> {
+        if self.offset != 0.0 {
+            return Err(UnitError::InvalidUnitExpression(format!(
+                "affine unit `{}` cannot be multiplied, divided or raised to a power",
+                self.symbol
+            )));
+        }
+        Ok(())
+    }
+
+    /// Symbol usable as the right operand of a division or as a base.
+    fn grouped_symbol(&self) -> String {
+        if self.symbol.contains(['*', '/', ' ', '^']) {
+            format!("({})", self.symbol)
+        } else {
+            self.symbol.clone()
+        }
+    }
+
+    pub fn mul(&self, rhs: &Self) -> Result<Self, UnitError> {
+        self.require_linear()?;
+        rhs.require_linear()?;
+        Ok(Self {
+            symbol: match (self.symbol.as_str(), rhs.symbol.as_str()) {
+                ("dimensionless", symbol) | (symbol, "dimensionless") => symbol.to_string(),
+                (left, right) => format!("{left}*{right}"),
+            },
+            dimension: self.dimension.mul(&rhs.dimension),
+            scale: self.scale * rhs.scale,
+            offset: 0.0,
+        })
+    }
+
+    pub fn div(&self, rhs: &Self) -> Result<Self, UnitError> {
+        self.require_linear()?;
+        rhs.require_linear()?;
+        Ok(Self {
+            symbol: match (self.symbol.as_str(), rhs.symbol.as_str()) {
+                (symbol, "dimensionless") => symbol.to_string(),
+                ("dimensionless", _) => format!("1/{}", rhs.grouped_symbol()),
+                (symbol, _) => format!("{symbol}/{}", rhs.grouped_symbol()),
+            },
+            dimension: self.dimension.div(&rhs.dimension),
+            scale: self.scale / rhs.scale,
+            offset: 0.0,
+        })
+    }
+
+    pub fn pow(&self, exponent: Rational) -> Result<Self, UnitError> {
+        self.require_linear()?;
+        Ok(Self {
+            symbol: if exponent.den == 1 {
+                format!("{}^{exponent}", self.grouped_symbol())
+            } else {
+                format!("{}^({exponent})", self.grouped_symbol())
+            },
+            dimension: self.dimension.pow(exponent),
+            scale: self.scale.powf(exponent.to_f64()),
+            offset: 0.0,
+        })
+    }
+
     pub fn convert_value_to(&self, value: f64, target: &Self) -> Result<f64, UnitError> {
         Ok(self.conversion_to(target)?.apply(value))
     }
@@ -191,21 +283,8 @@ impl Conversion {
     }
 
     pub fn is_identity(&self) -> bool {
-        (self.scale - 1.0).abs() < 1e-12 && self.offset.abs() < 1e-12
+        (self.scale - 1.0).abs() < 1e-9 && self.offset.abs() < 1e-9
     }
-}
-
-/// High-level unit expression used by the checker.  `Unknown` is allowed in the
-/// core so frontends can be explicit about unsupported/unknown Python syntax;
-/// strict modes should normally turn it into an error.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum UnitExpr {
-    Known(String),
-    Dimensionless,
-    Unknown,
-    Product(Box<UnitExpr>, Box<UnitExpr>),
-    Quotient(Box<UnitExpr>, Box<UnitExpr>),
-    Power(Box<UnitExpr>, Rational),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -214,7 +293,6 @@ pub enum UnitError {
     InvalidUnitExpression(String),
     InvalidExponent(String),
     IncompatibleUnits { expected: String, actual: String },
-    UnsupportedPythonAst { node: String, reason: String },
 }
 
 impl fmt::Display for UnitError {
@@ -225,9 +303,6 @@ impl fmt::Display for UnitError {
             UnitError::InvalidExponent(msg) => write!(f, "invalid exponent: {msg}"),
             UnitError::IncompatibleUnits { expected, actual } => {
                 write!(f, "expected `{expected}`, got incompatible `{actual}`")
-            }
-            UnitError::UnsupportedPythonAst { node, reason } => {
-                write!(f, "unsupported Python AST node `{node}`: {reason}")
             }
         }
     }
@@ -253,7 +328,8 @@ impl Default for UnitRegistry {
         let temperature = Dimension::base("Theta");
         let amount = Dimension::base("N");
         let luminous_intensity = Dimension::base("J");
-        let angle = Dimension::base("Angle");
+        // as in Pint, angles are dimensionless: rad*m/s is a speed
+        let angle = Dimension::dimensionless();
         let information = Dimension::base("Information");
 
         let area = length.pow(Rational { num: 2, den: 1 });
@@ -301,9 +377,40 @@ impl Default for UnitRegistry {
         insert("degree", angle.clone(), std::f64::consts::PI / 180.0, 0.0);
         insert("deg", angle.clone(), std::f64::consts::PI / 180.0, 0.0);
 
+        insert("%", Dimension::dimensionless(), 0.01, 0.0);
+        insert("°", angle.clone(), std::f64::consts::PI / 180.0, 0.0);
+        insert(
+            "arcminute",
+            angle.clone(),
+            std::f64::consts::PI / 10_800.0,
+            0.0,
+        );
+        insert(
+            "arcmin",
+            angle.clone(),
+            std::f64::consts::PI / 10_800.0,
+            0.0,
+        );
+        insert(
+            "arcsecond",
+            angle.clone(),
+            std::f64::consts::PI / 648_000.0,
+            0.0,
+        );
+        insert(
+            "arcsec",
+            angle.clone(),
+            std::f64::consts::PI / 648_000.0,
+            0.0,
+        );
+        insert("turn", angle.clone(), std::f64::consts::TAU, 0.0);
+        insert("revolution", angle.clone(), std::f64::consts::TAU, 0.0);
+        insert("steradian", angle.clone(), 1.0, 0.0);
+        insert("sr", angle.clone(), 1.0, 0.0);
+
         insert("m", length.clone(), 1.0, 0.0);
         insert("meter", length.clone(), 1.0, 0.0);
-        insert("meters", length.clone(), 1.0, 0.0);
+        insert("metre", length.clone(), 1.0, 0.0);
         insert("inch", length.clone(), 0.0254, 0.0);
         insert("in", length.clone(), 0.0254, 0.0);
         insert("ft", length.clone(), 0.3048, 0.0);
@@ -324,8 +431,8 @@ impl Default for UnitRegistry {
         insert("sec", time.clone(), 1.0, 0.0);
         insert("second", time.clone(), 1.0, 0.0);
         insert("min", time.clone(), 60.0, 0.0);
-        insert("mn", time.clone(), 60.0, 0.0);
         insert("minute", time.clone(), 60.0, 0.0);
+        insert("d", time.clone(), 86_400.0, 0.0);
         insert("h", time.clone(), 3600.0, 0.0);
         insert("hr", time.clone(), 3600.0, 0.0);
         insert("hour", time.clone(), 3600.0, 0.0);
@@ -337,6 +444,7 @@ impl Default for UnitRegistry {
         insert("gram", mass.clone(), 0.001, 0.0);
         insert("kg", mass.clone(), 1.0, 0.0);
         insert("kilogram", mass.clone(), 1.0, 0.0);
+        insert("t", mass.clone(), 1000.0, 0.0);
         insert("tonne", mass.clone(), 1000.0, 0.0);
         insert("metric_ton", mass.clone(), 1000.0, 0.0);
         insert("lb", mass.clone(), 0.453_592_37, 0.0);
@@ -356,6 +464,10 @@ impl Default for UnitRegistry {
         insert("degC", temperature.clone(), 1.0, 273.15);
         insert("celsius", temperature.clone(), 1.0, 273.15);
         insert("degree_Celsius", temperature.clone(), 1.0, 273.15);
+        insert("°C", temperature.clone(), 1.0, 273.15);
+        insert("°F", temperature.clone(), 5.0 / 9.0, 255.372_222_222_222_2);
+        insert("delta_degC", temperature.clone(), 1.0, 0.0);
+        insert("delta_degF", temperature.clone(), 5.0 / 9.0, 0.0);
         insert(
             "degF",
             temperature.clone(),
@@ -387,6 +499,8 @@ impl Default for UnitRegistry {
         insert("calorie", energy.clone(), 4.184, 0.0);
         insert("Wh", energy.clone(), 3600.0, 0.0);
         insert("eV", energy.clone(), 1.602_176_634e-19, 0.0);
+        // as in Pint, not hecto-bar
+        insert("hbar", energy.mul(&time), 1.054_571_817_646_156_5e-34, 0.0);
         insert("W", power.clone(), 1.0, 0.0);
         insert("watt", power.clone(), 1.0, 0.0);
         insert("hp", power.clone(), 745.699_871_582_270_2, 0.0);
@@ -434,6 +548,7 @@ impl Default for UnitRegistry {
         insert("bit", information.clone(), 1.0, 0.0);
 
         insert("kts", length.div(&time), 0.514_444_444_444_444_5, 0.0);
+        insert("kt", length.div(&time), 0.514_444_444_444_444_5, 0.0);
         insert("knot", length.div(&time), 0.514_444_444_444_444_5, 0.0);
         insert("mph", length.div(&time), 0.44704, 0.0);
         insert(
@@ -444,6 +559,18 @@ impl Default for UnitRegistry {
         );
 
         let prefixes = BTreeMap::from([
+            ("tera", 1e12),
+            ("giga", 1e9),
+            ("mega", 1e6),
+            ("kilo", 1e3),
+            ("hecto", 1e2),
+            ("deca", 1e1),
+            ("deci", 1e-1),
+            ("centi", 1e-2),
+            ("milli", 1e-3),
+            ("micro", 1e-6),
+            ("nano", 1e-9),
+            ("pico", 1e-12),
             ("Y", 1e24),
             ("Z", 1e21),
             ("E", 1e18),
@@ -516,6 +643,20 @@ impl UnitRegistry {
     }
 
     fn simple_unit(&self, symbol: &str) -> Result<UnitDef, UnitError> {
+        self.singular_unit(symbol).or_else(|err| {
+            // plural of full names: seconds, kilometers, knots
+            match symbol.strip_suffix('s') {
+                Some(singular) if singular.len() > 3 && !singular.ends_with('s') => {
+                    let mut unit = self.singular_unit(singular).map_err(|_| err)?;
+                    unit.symbol = symbol.to_string();
+                    Ok(unit)
+                }
+                _ => Err(err),
+            }
+        })
+    }
+
+    fn singular_unit(&self, symbol: &str) -> Result<UnitDef, UnitError> {
         if let Some(unit) = self.defs.get(symbol) {
             return Ok(unit.clone());
         }
@@ -524,7 +665,8 @@ impl UnitRegistry {
         prefixes.sort_by_key(|(prefix, _)| std::cmp::Reverse(prefix.len()));
         for (prefix, factor) in prefixes {
             if let Some(rest) = symbol.strip_prefix(prefix) {
-                if rest.is_empty() {
+                // full names and symbols do not mix: kilometer, km
+                if rest.is_empty() || (prefix.len() > 2 && rest.len() < 3) {
                     continue;
                 }
                 if let Some(base) = self.defs.get(rest) {
@@ -548,7 +690,7 @@ impl UnitRegistry {
 #[derive(Debug, Clone, PartialEq)]
 enum Token {
     Ident(String),
-    Int(i32),
+    Number(f64),
     Star,
     Slash,
     Pow,
@@ -589,11 +731,14 @@ fn tokenize(input: &str) -> Result<Vec<Token>, UnitError> {
             if c == '-' {
                 i += 1;
             }
-            while chars.get(i).is_some_and(|ch| ch.is_ascii_digit()) {
+            while chars
+                .get(i)
+                .is_some_and(|ch| ch.is_ascii_digit() || *ch == '.')
+            {
                 i += 1;
             }
             let raw: String = chars[start..i].iter().collect();
-            tokens.push(Token::Int(
+            tokens.push(Token::Number(
                 raw.parse()
                     .map_err(|_| UnitError::InvalidExponent(raw.clone()))?,
             ));
@@ -629,16 +774,16 @@ impl UnitParser<'_> {
                 Some(Token::Star) => {
                     self.pos += 1;
                     let rhs = self.parse_power()?;
-                    unit = combine_mul(unit, rhs, self.source)?;
+                    unit = unit.mul(&rhs)?;
                 }
                 Some(Token::Slash) => {
                     self.pos += 1;
                     let rhs = self.parse_power()?;
-                    unit = combine_div(unit, rhs, self.source)?;
+                    unit = unit.div(&rhs)?;
                 }
                 Some(Token::Ident(_)) | Some(Token::LParen) => {
                     let rhs = self.parse_power()?;
-                    unit = combine_mul(unit, rhs, self.source)?;
+                    unit = unit.mul(&rhs)?;
                 }
                 _ => return Ok(unit),
             }
@@ -649,19 +794,46 @@ impl UnitParser<'_> {
         let mut unit = self.parse_atom()?;
         if matches!(self.peek(), Some(Token::Pow)) {
             self.pos += 1;
-            let exponent = match self.next() {
-                Some(Token::Int(value)) => Rational::new(value, 1)?,
-                _ => return Err(UnitError::InvalidUnitExpression(self.source.into())),
-            };
-            unit = combine_pow(unit, exponent, self.source)?;
+            let exponent = self.parse_exponent()?;
+            if !exponent.in_range() {
+                return Err(UnitError::InvalidExponent(self.source.into()));
+            }
+            unit = unit.pow(exponent)?;
         }
         Ok(unit)
+    }
+
+    /// 2, -2, 0.5, (2), (1/2)
+    fn parse_exponent(&mut self) -> Result<Rational, UnitError> {
+        let invalid = || UnitError::InvalidUnitExpression(self.source.into());
+        match self.tokens.get(self.pos) {
+            Some(Token::Number(value)) => {
+                let exponent = Rational::from_f64(*value).ok_or_else(invalid)?;
+                self.pos += 1;
+                Ok(exponent)
+            }
+            Some(Token::LParen) => {
+                self.pos += 1;
+                let num = self.parse_exponent()?;
+                let den = if matches!(self.peek(), Some(Token::Slash)) {
+                    self.pos += 1;
+                    self.parse_exponent()?
+                } else {
+                    Rational::ONE
+                };
+                if den == Rational::ZERO || !matches!(self.next(), Some(Token::RParen)) {
+                    return Err(UnitError::InvalidUnitExpression(self.source.into()));
+                }
+                Ok(num * Rational::reduce(i64::from(den.den), i64::from(den.num)))
+            }
+            _ => Err(invalid()),
+        }
     }
 
     fn parse_atom(&mut self) -> Result<UnitDef, UnitError> {
         match self.next() {
             Some(Token::Ident(symbol)) => self.registry.simple_unit(&symbol),
-            Some(Token::Int(1)) => Ok(UnitDef {
+            Some(Token::Number(1.0)) => Ok(UnitDef {
                 symbol: "dimensionless".into(),
                 dimension: Dimension::dimensionless(),
                 scale: 1.0,
@@ -689,49 +861,6 @@ impl UnitParser<'_> {
         }
         token
     }
-}
-
-fn reject_affine_compound(unit: &UnitDef, source: &str) -> Result<(), UnitError> {
-    if unit.offset != 0.0 {
-        Err(UnitError::InvalidUnitExpression(format!(
-            "affine unit `{}` cannot be used in compound unit `{}`",
-            unit.symbol, source
-        )))
-    } else {
-        Ok(())
-    }
-}
-
-fn combine_mul(lhs: UnitDef, rhs: UnitDef, source: &str) -> Result<UnitDef, UnitError> {
-    reject_affine_compound(&lhs, source)?;
-    reject_affine_compound(&rhs, source)?;
-    Ok(UnitDef {
-        symbol: format!("{}*{}", lhs.symbol, rhs.symbol),
-        dimension: lhs.dimension.mul(&rhs.dimension),
-        scale: lhs.scale * rhs.scale,
-        offset: 0.0,
-    })
-}
-
-fn combine_div(lhs: UnitDef, rhs: UnitDef, source: &str) -> Result<UnitDef, UnitError> {
-    reject_affine_compound(&lhs, source)?;
-    reject_affine_compound(&rhs, source)?;
-    Ok(UnitDef {
-        symbol: format!("{}/{}", lhs.symbol, rhs.symbol),
-        dimension: lhs.dimension.div(&rhs.dimension),
-        scale: lhs.scale / rhs.scale,
-        offset: 0.0,
-    })
-}
-
-fn combine_pow(unit: UnitDef, exponent: Rational, source: &str) -> Result<UnitDef, UnitError> {
-    reject_affine_compound(&unit, source)?;
-    Ok(UnitDef {
-        symbol: format!("{}^{}", unit.symbol, exponent),
-        dimension: unit.dimension.pow(exponent),
-        scale: unit.scale.powf(exponent.num as f64 / exponent.den as f64),
-        offset: 0.0,
-    })
 }
 
 /// Checks a plain assignment/call boundary.  This deliberately does not insert
@@ -777,7 +906,7 @@ impl FromStr for Rational {
     }
 }
 
-fn gcd_i32(mut a: i32, mut b: i32) -> i32 {
+fn gcd(mut a: i64, mut b: i64) -> i64 {
     while b != 0 {
         let r = a % b;
         a = b;
@@ -851,6 +980,48 @@ mod tests {
         let registry = UnitRegistry::default();
         let mph = registry.convert_value(1.0, "m/s", "mph").unwrap();
         assert!((mph - 2.236_936_292_054_4).abs() < 1e-9);
+    }
+
+    #[test]
+    fn parses_fractional_exponents() {
+        let registry = UnitRegistry::default();
+        assert!(registry.compatible("m", "(m^2)^0.5").unwrap());
+        assert!(registry.compatible("m", "(m^2)^(1/2)").unwrap());
+        assert!(registry.compatible("m^-2", "1/m**2").unwrap());
+        for invalid in ["m^", "m^(1/0)", "m^99999", "m^(1", "2*m", "m - s", "1.2.3"] {
+            assert!(registry.parse_unit(invalid).is_err(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn groups_symbols() {
+        let registry = UnitRegistry::default();
+        let unit = |s: &str| registry.parse_unit(s).unwrap();
+        let density = unit("kg").div(&unit("m*s")).unwrap();
+        assert_eq!(density.symbol, "kg/(m*s)");
+        let parsed = registry.parse_unit(&density.symbol).unwrap();
+        assert_eq!(parsed.dimension, density.dimension);
+    }
+
+    #[test]
+    fn angles_are_dimensionless() {
+        let registry = UnitRegistry::default();
+        assert!(registry.compatible("rad*m/s", "m/s").unwrap());
+        assert!(!registry.conversion("deg", "rad").unwrap().is_identity());
+    }
+
+    #[test]
+    fn accepts_full_names() {
+        let registry = UnitRegistry::default();
+        for (actual, expected) in [
+            ("kilometers", "km"),
+            ("seconds", "s"),
+            ("knots", "kts"),
+            ("degrees", "deg"),
+        ] {
+            let conversion = registry.conversion(actual, expected).unwrap();
+            assert!(conversion.is_identity(), "{actual}");
+        }
     }
 
     #[test]
