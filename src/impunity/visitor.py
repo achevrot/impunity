@@ -15,7 +15,6 @@ from typing import (
     Optional,
     Union,
     cast,
-    overload,
 )
 
 import pint
@@ -25,6 +24,20 @@ from typing_extensions import Annotated, Protocol, TypedDict, TypeGuard
 from .quantityNode import QuantityNode, Unit
 
 # annotation_node = Union[ast.Subscript, ast.Name, ast.Constant]
+
+FunctionNode = Union[ast.FunctionDef, ast.AsyncFunctionDef]
+
+# Their variables do not belong to the enclosing function
+SCOPES = (
+    ast.FunctionDef,
+    ast.AsyncFunctionDef,
+    ast.ClassDef,
+    ast.Lambda,
+    ast.ListComp,
+    ast.SetComp,
+    ast.DictComp,
+    ast.GeneratorExp,
+)
 
 
 class HasMetadata(Protocol):
@@ -37,6 +50,42 @@ def is_annotated(hint: Any) -> TypeGuard[HasMetadata]:
 
 
 _log = logging.getLogger(__name__)
+
+
+def plain_functions(fun: Any) -> list[types.FunctionType]:
+    """List the functions defined in the source of a function or a class."""
+    if not isinstance(fun, type):
+        # look for the function defined in the source behind other decorators
+        candidates = [inspect.unwrap(fun)]
+    else:
+        candidates = []
+        for attr in vars(fun).values():
+            if isinstance(attr, property):
+                accessors = (attr.fget, attr.fset, attr.fdel)
+                candidates.extend(f for f in accessors if f is not None)
+            elif isinstance(attr, (staticmethod, classmethod)):
+                candidates.append(inspect.unwrap(attr.__func__))
+            elif callable(attr) and not isinstance(attr, type):
+                candidates.append(inspect.unwrap(attr))
+    return [f for f in candidates if isinstance(f, types.FunctionType)]
+
+
+def local_names(node: FunctionNode) -> set[str]:
+    """Names of the variables which belong to a function, and not to the
+    module or to the enclosing function."""
+    names: set[str] = set()
+    shared: set[str] = set()
+    pending: list[ast.AST] = list(node.body)
+    while pending:
+        child = pending.pop()
+        if isinstance(child, (ast.Global, ast.Nonlocal)):
+            shared.update(child.names)
+        elif isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store):
+            names.add(child.id)
+        elif isinstance(child, SCOPES):
+            continue
+        pending.extend(ast.iter_child_nodes(child))
+    return names - shared
 
 
 class VarDict(Dict[str, Any]):
@@ -97,9 +146,8 @@ class Visitor(ast.NodeTransformer):
             Unit Registry from Pint to manage UoMs.
     """
 
-    # tuple[module_name, function_name]
+    # tuple[module_name, qualified_function_name]
     impunity_func: ClassVar[dict[tuple[str, str], Callable[..., Any]]] = {}
-    impunity_funcdef: ClassVar[dict[str, ast.FunctionDef]] = {}
     ureg: ClassVar[UnitRegistry] = UnitRegistry()
     current_module: str = ""
 
@@ -120,7 +168,10 @@ class Visitor(ast.NodeTransformer):
         """
         self.ignore_methods = ignore_methods
         self.ignore_warnings = ignore_warnings
-        self.nested_flag = False
+        # functions being visited, None if the object is not accessible
+        self.functions: list[tuple[FunctionNode, Any]] = []
+        # names of the functions defined in the current function
+        self.nested: set[str] = set()
         self.fun = fun
         self.filename = inspect.getsourcefile(fun)
         self.fun_globals = sys.modules[self.fun.__module__].__dict__
@@ -216,47 +267,41 @@ class Visitor(ast.NodeTransformer):
         return new_node
 
     @classmethod
-    def add_func(cls, fun: Callable[..., Any] | ast.FunctionDef) -> None:
+    def add_func(cls, fun: Callable[..., Any]) -> None:
         """Add function to the impunity function dictionnary"""
-        if isinstance(fun, ast.FunctionDef):
-            cls.impunity_funcdef[fun.name] = fun
-        else:
-            cls.impunity_func[fun.__module__, fun.__name__] = fun  # ty: ignore[missing-attribute]
+        fun = inspect.unwrap(fun)
+        cls.impunity_func[fun.__module__, fun.__qualname__] = fun
 
-    @overload
-    def get_func(self, name: str, module: None) -> None | ast.FunctionDef: ...
-
-    @overload
-    def get_func(self, name: str, module: str) -> None | Callable[..., Any]: ...
+    def get_module(self, name: str) -> Optional[types.ModuleType]:
+        """Module known as "a.b" in the code of the function."""
+        first, *others = name.split(".")
+        value = self.fun_globals.get(first, None)
+        for other in others:
+            value = getattr(value, other, None)
+        return value if isinstance(value, types.ModuleType) else None
 
     def get_func(
         self, name: str, module: None | str = None
-    ) -> None | ast.FunctionDef | Callable[..., Any]:
-        result: None | ast.FunctionDef | Callable[..., Any] = None
-
-        if module is not None:
-            result = self.impunity_func.get((module, name), None)
-            if result is None:
-                m = self.fun_globals.get(module, None)
-                if m is not None:
-                    result = self.impunity_func.get((m.__name__, name), None)
-            return result
-        result = self.impunity_funcdef.get(name, None)
-        if result is None:
-            # If not nested, check if in globals
+    ) -> None | Callable[..., Any]:
+        """Function called in the code, if it is tracked by impunity."""
+        if module is None:
+            if name in self.nested:
+                return None
             fun = self.fun_globals.get(name, None)
-            if fun is not None:
-                # if in globals, check if impunified
-                result = self.impunity_func.get((fun.__module__, name), None)
-
-        return result
-
-        # result = self.impunity_func.get((module, name), None)
-        # if result is None:
-        #     m = self.fun_globals.get(module, None)
-        #     if m is not None:
-        #         result = self.impunity_func.get((m.__name__, name), None)
-        # return result
+        else:
+            owner = self.get_module(module)
+            if owner is None:
+                return self.impunity_func.get((module, name), None)
+            fun = getattr(owner, name, None)
+        if not callable(fun):
+            return None
+        fun = inspect.unwrap(fun)
+        # the name is not enough: methods may have the same one
+        key = (
+            getattr(fun, "__module__", ""),
+            getattr(fun, "__qualname__", ""),
+        )
+        return self.impunity_func.get(key, None)
 
     def node_convert(
         self,
@@ -393,15 +438,15 @@ class Visitor(ast.NodeTransformer):
         """
 
         fun = self.get_func(name, module)
-        # TODO nested functions are registered as ast.FunctionDef
-        if fun is None or isinstance(fun, ast.FunctionDef):
-            return None
+        return None if fun is None else self.signature(fun)
 
+    def signature(self, fun: Any) -> Optional[Dict[str, Any]]:
+        """Evaluated annotations of a function"""
         annotations = getattr(fun, "__annotations__", None)
         if not annotations:
             return None
         return {
-            k: self.evaluate_annotation(v, cast(Any, fun).__globals__)
+            k: self.evaluate_annotation(v, fun.__globals__)
             if isinstance(v, str)
             else v
             for k, v in annotations.items()
@@ -442,27 +487,11 @@ class Visitor(ast.NodeTransformer):
             node (ast.ClassDef): Visited Class Definition
 
         """
-        if not self.ignore_methods:
-            method_list = [
-                getattr(self.fun, func)
-                for func in dir(self.fun)
-                if callable(getattr(self.fun, func))
-                and not func.startswith("__")
-            ]
-            if (
-                init := self.fun.__init__
-            ).__class__.__name__ != "wrapper_descriptor":
-                # meaning: does the class have a __init__
-                # (otherwise, it's an empty slot)
-                self.add_func(init)
-            for function in method_list:
-                self.add_func(function)
-
         self.class_attr: Dict[str, Unit] = {}
         node = cast(ast.ClassDef, self.generic_visit(node))
         return node
 
-    def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.FunctionDef:
+    def visit_FunctionDef(self, node: FunctionNode) -> FunctionNode:
         """Method called by the visitor if the visited node is
         function defintion. Is usually the root node in impunity
 
@@ -484,27 +513,35 @@ class Visitor(ast.NodeTransformer):
                         for kw in decorator.keywords:
                             if hasattr(kw, "value"):
                                 if kw.arg == "ignore" and kw.value.value:  # type: ignore
-                                    self.impunity_func.pop(
-                                        (self.current_module, node.name), False
-                                    )
                                     return node
 
-        var_buffer = self.vars
+        outer = (self.vars, self.nested, self.fun)
 
-        # is a function from a class
+        fun: Any = None
+        if self.functions:
+            self.nested.add(node.name)
+        elif isinstance(self.fun, type):
+            fun = self.find_method(node)
+        else:
+            fun = self.fun
+            self.add_func(fun)
+
+        self.vars = VarDict(self.vars)
+        self.nested = set(self.nested)
+        if fun is not None:
+            self.fun = fun
         if hasattr(self, "class_attr"):
             self.vars.update(self.class_attr)
-            if not self.nested_flag:
-                fun = getattr(self.fun, node.name)
-                self.fun = fun
-            else:
-                self.add_func(node)
 
-        else:
-            self.add_func(self.fun)
+        # local variables hide those of the module
+        args = node.args
+        positional = [*args.posonlyargs, *args.args, *args.kwonlyargs]
+        others = [arg for arg in (args.vararg, args.kwarg) if arg is not None]
+        for name in local_names(node) | {a.arg for a in positional + others}:
+            self.vars.pop(name, None)
 
         # from function signature
-        for arg in node.args.args:
+        for arg in positional:
             if arg.annotation is not None:
                 anno_unit = self.get_annotation_unit(arg.annotation)
                 if anno_unit is not None and anno_unit in self.ureg:
@@ -520,10 +557,20 @@ class Visitor(ast.NodeTransformer):
                     # )
 
         # Check units in the return node
-        self.nested_flag = True
-        node = cast(ast.FunctionDef, self.generic_visit(node))
-        self.vars = var_buffer
+        self.functions.append((node, fun))
+        self.generic_visit(node)
+        self.functions.pop()
+        self.vars, self.nested, self.fun = outer
         return node
+
+    def find_method(self, node: FunctionNode) -> Optional[types.FunctionType]:
+        """Method of the decorated class defined by this node."""
+        lines = {node.lineno, *(d.lineno for d in node.decorator_list)}
+        for fun in plain_functions(self.fun):
+            code = fun.__code__
+            if code.co_name == node.name and code.co_firstlineno in lines:
+                return fun
+        return None
 
     def get_node_unit(self, node: Optional[ast.expr]) -> QuantityNode:
         """Method to induce the unit of a node through recursive
@@ -1143,84 +1190,39 @@ class Visitor(ast.NodeTransformer):
 
         """
 
-        for frameinfo in inspect.stack():
-            if frameinfo.function == "visit_FunctionDef":
-                fun = frameinfo.frame.f_locals["node"].name
-                break
-
-        return_annotation = self.get_annotations(fun, self.current_module)
         received = self.get_node_unit(node.value)
 
         if received.node != node.value:
             new_node = ast.Return(value=received.node)
             node = ast.copy_location(new_node, node)
 
-        if isinstance(return_annotation, dict):
-            ret = return_annotation.get("return", None)
-            if ret is None:
-                if not self.ignore_warnings:
-                    _log.info(
-                        self.fun_header(node)
-                        + "Some return annotations are missing"
-                    )
-                new_node = node
-                return ast.copy_location(new_node, node)
+        definition, fun = self.functions[-1]
+        expected: Any = None
+        if fun is not None:
+            expected = (self.signature(fun) or {}).get("return", None)
+            if is_annotated(expected):
+                expected = expected.__metadata__[0]
+        elif definition.returns is not None:
+            expected = self.get_annotation_unit(definition.returns)
 
-            if is_annotated(ret):
-                # if len(ret.__args__) > 1:
-                #    expected = [
-                #        x.__metadata__[0] if is_annotated(x) else x
-                #        for x in ret.__args__
-                #    ]
-                # else:
-                expected = ret.__metadata__[0]
-
-            # nested functions
-            elif isinstance(ret, ast.Subscript):
-                last_elt = ret.slice.elts[-1]
-                if isinstance(last_elt, ast.Constant):
-                    expected = last_elt.value
-
-            elif not isinstance(expected := ret, str):
-                # if string annotations, keep going, otherwise stop
-                new_node = node
-                return ast.copy_location(new_node, node)
-
-        else:  # is None
-            if not self.ignore_warnings:
-                _log.info(
-                    self.fun_header(node)
-                    + "Some return annotations are missing"
-                )
-            new_node = node
-            return ast.copy_location(new_node, node)
+        if expected is None and not self.ignore_warnings:
+            _log.info(
+                self.fun_header(node) + "Some return annotations are missing"
+            )
+        if not isinstance(expected, str):
+            return node
 
         if is_annotated(received.unit):
             received.unit = received.unit.__metadata__[0]
 
-        if isinstance(expected, list):
-            if isinstance(received.unit, list):
-                new_node = node
-            else:
-                if not self.ignore_warnings:
-                    _log.warning(
-                        self.fun_header(node)
-                        + "Expected more than one return value"
-                    )
-                new_node = node
-        else:
-            if isinstance(received.unit, list):
-                if not self.ignore_warnings:
-                    _log.warning(
-                        self.fun_header(node)
-                        + "Expected more than one return value"
-                    )
-                new_node = node
-            else:
-                assert received.node is not None
-                new_value = self.node_convert(
-                    expected, received.unit, received.node
+        if isinstance(received.unit, list):
+            if not self.ignore_warnings:
+                _log.warning(
+                    self.fun_header(node) + "Expected only one return value"
                 )
-                new_node = ast.Return(value=new_value)
+            return node
 
+        assert received.node is not None
+        new_value = self.node_convert(expected, received.unit, received.node)
+        new_node = ast.Return(value=new_value)
         return ast.copy_location(new_node, node)

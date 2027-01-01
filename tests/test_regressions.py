@@ -11,6 +11,16 @@ meter = Annotated[Any, "m"]
 foot = Annotated[Any, "ft"]
 second = Annotated[Any, "s"]
 
+ALTITUDE: meter = 304.8
+
+
+class WithMethod:
+    def method(self, x: Any) -> Any:
+        return x
+
+
+GLOBAL_OBJECT = WithMethod()
+
 
 @impunity
 def identity(d: meter) -> meter:
@@ -157,6 +167,107 @@ class Regressions(unittest.TestCase):
         def f(h: foot) -> Any:
             x: "np.ndarray" = h  # type: ignore  # noqa: F821
             return x
+
+        self.assertEqual(f(1), 1)
+
+    def test_all_kinds_of_parameters(self) -> None:
+        @impunity
+        def f(a: foot, /, b: foot, *, c: foot) -> meter:
+            return a + b + c
+
+        self.assertAlmostEqual(f(1000, 1000, c=1000), 3 * 304.8)
+
+    def test_variables_of_other_functions(self) -> None:
+        @impunity
+        def f(h: foot) -> Any:
+            def g() -> Any:
+                x: meter = 1
+                return x
+
+            x = h
+            return x, g()
+
+        self.assertEqual(f(1000), (1000, 1))
+
+        @impunity
+        class A:
+            def f(self) -> Any:
+                x: meter = 1
+                return x
+
+            def g(self, h: foot) -> Any:
+                x = h
+                return x
+
+        self.assertEqual(A().g(1000), 1000)
+
+    def test_parameter_hides_global(self) -> None:
+        @impunity
+        def f(ALTITUDE) -> foot:  # type: ignore
+            return ALTITUDE
+
+        self.assertEqual(f(1), 1)
+
+        @impunity
+        def g() -> foot:
+            return ALTITUDE
+
+        self.assertAlmostEqual(g(), 1000)
+
+    def test_functions_with_the_same_name(self) -> None:
+        class A:
+            @impunity
+            def identity(self, d: foot) -> foot:
+                return d
+
+        @impunity
+        def f() -> Any:
+            def identity(d: Any) -> Any:
+                return d
+
+            return identity(1)
+
+        @impunity
+        def g(h: foot) -> meter:
+            return identity(h)
+
+        self.assertAlmostEqual(g(1000), 304.8)
+        self.assertEqual(A().identity(1000), 1000)
+
+    def test_nested_return(self) -> None:
+        @impunity
+        def f(h: foot) -> Any:
+            def g() -> meter:
+                return h
+
+            return g()
+
+        self.assertAlmostEqual(f(1000), 304.8)
+
+    def test_methods_of_class(self) -> None:
+        @impunity
+        class A:
+            @property
+            def p(self) -> meter:
+                h: foot = 1000
+                return h
+
+            @staticmethod
+            def s(h: foot) -> meter:
+                return h
+
+            @classmethod
+            def c(cls, h: foot) -> meter:
+                return h
+
+        self.assertAlmostEqual(A().p, 304.8)
+        self.assertAlmostEqual(A.s(1000), 304.8)
+        self.assertAlmostEqual(A.c(1000), 304.8)
+
+    def test_method_of_global_object(self) -> None:
+        @impunity
+        def f(h: foot) -> Any:
+            return GLOBAL_OBJECT.method(h)
 
         self.assertEqual(f(1), 1)
 
