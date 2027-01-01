@@ -7,6 +7,7 @@
 
 mod annotations;
 mod calls;
+mod decorator;
 mod expressions;
 mod statements;
 mod types;
@@ -21,6 +22,7 @@ use rustpython_parser::ast::{Expr, Ranged, Stmt, Suite};
 
 use crate::diagnostics::{Diagnostic, Severity};
 use crate::units::{UnitDef, UnitRegistry};
+use decorator::{Decorator, Place};
 use types::{Env, FunctionKind, Names, Param, Ty, Var, merge, same_unit};
 
 /// The analysis is recursive: deeply nested code needs a large stack.
@@ -137,6 +139,8 @@ struct Module {
     path: PathBuf,
     source: Rc<str>,
     globals: Rc<Names>,
+    /// Variables with a unit, and the position of their annotation.
+    annotated: BTreeMap<String, (usize, Rc<UnitDef>)>,
 }
 
 struct Class {
@@ -148,6 +152,8 @@ struct Class {
     is_dataclass: bool,
     /// The attributes set in `__init__` are known.
     initialized: bool,
+    /// With the decorator `@impunity`.
+    decorated: bool,
 }
 
 struct Function {
@@ -162,6 +168,14 @@ struct Function {
     /// Names of the enclosing function, if any.
     closure: Option<Rc<Names>>,
     body: Rc<Vec<Stmt>>,
+    /// Position in the file.
+    start: usize,
+    /// The decorator `@impunity` converts units in the body,
+    decorated: bool,
+    /// in the arguments when the function is called,
+    registered: bool,
+    /// and in the result.
+    converted_return: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -183,6 +197,9 @@ struct Context {
     yields: Vec<Ty>,
     /// Functions to check when all the names are known.
     deferred: Vec<usize>,
+    /// If the function is decorated with `@impunity`.
+    decorator: Option<Decorator>,
+    converted_return: bool,
 }
 
 impl Context {
@@ -196,6 +213,8 @@ impl Context {
             returns: Vec::new(),
             yields: Vec::new(),
             deferred: Vec::new(),
+            decorator: None,
+            converted_return: false,
         }
     }
 }
@@ -276,6 +295,7 @@ impl Checker {
             path: path.to_path_buf(),
             source: source.into(),
             globals: Rc::default(),
+            annotated: BTreeMap::new(),
         });
         self.loaded.insert(key, Some(module));
         // The second pass knows the names defined later in the file
@@ -338,6 +358,8 @@ impl Checker {
         }
         let mut ctx = Context::new(function.module, Scope::Function, env);
         ctx.expected_return = function.declared.clone();
+        ctx.converted_return = function.converted_return;
+        ctx.decorator = function.decorated.then(|| Decorator::new(function));
 
         let saved = std::mem::replace(&mut self.ctx, ctx);
         self.visit_body(&body);
@@ -435,9 +457,7 @@ impl Checker {
                 );
             }
             (Ty::Quantity(expected), Ty::Quantity(actual)) => {
-                if let Some(message) = mismatch(expected, actual) {
-                    self.error(node, format!("{context}{message}"));
-                }
+                self.compare_units(expected, actual, node, Some(Place::Value), context);
             }
             (Ty::Quantity(_), Ty::Seq(_) | Ty::Tuple(_)) => {
                 // arrays may be written as lists
@@ -474,16 +494,49 @@ impl Checker {
         }
     }
 
+    /// Tell if the units are different. It is only a warning if the decorator
+    /// converts the value in this place.
+    fn compare_units(
+        &mut self,
+        expected: &UnitDef,
+        actual: &UnitDef,
+        node: &Expr,
+        place: Option<Place>,
+        context: &str,
+    ) {
+        if same_unit(expected, actual) {
+            return;
+        }
+        let (to, from) = (&expected.symbol, &actual.symbol);
+        if !expected.compatible_with(actual) {
+            self.error(node, format!("{context}expected {to} got {from}"));
+            return;
+        }
+        let converted = match (&self.ctx.decorator, place) {
+            (Some(decorator), Some(place)) => decorator.converts(node, place),
+            _ => false,
+        };
+        if converted {
+            let message = format!("{context}implicit conversion {from} -> {to} by @impunity");
+            self.report(node.start().to_usize(), Severity::Warning, message);
+        } else {
+            let hint = match self.ctx.decorator {
+                Some(_) => " (not done by @impunity here)",
+                None => "",
+            };
+            let message = format!("{context}explicit conversion required {from} -> {to}{hint}");
+            self.error(node, message);
+        }
+    }
+
     /// Both values must have the same unit. Returns the common unit.
     fn join(&mut self, left: Ty, right: Ty, node: &Expr) -> Ty {
         match merge(left.clone(), right) {
             Ty::Mixed(a, b) => {
-                let message = match (self.registry.parse_unit(&a), self.registry.parse_unit(&b)) {
-                    (Ok(a), Ok(b)) => mismatch(&a, &b),
-                    _ => None,
-                };
-                let message = message.unwrap_or_else(|| format!("expected {a} got {b}"));
-                self.error(node, message);
+                match (self.registry.parse_unit(&a), self.registry.parse_unit(&b)) {
+                    (Ok(a), Ok(b)) => self.compare_units(&a, &b, node, None, ""),
+                    _ => self.error(node, format!("expected {a} got {b}")),
+                }
                 left
             }
             ty => ty,
@@ -497,18 +550,6 @@ impl Checker {
 
     fn dimensionless(&self) -> Ty {
         self.unit("dimensionless")
-    }
-}
-
-/// Explain why units are different, if they are.
-fn mismatch(expected: &UnitDef, actual: &UnitDef) -> Option<String> {
-    let (to, from) = (&expected.symbol, &actual.symbol);
-    if !expected.compatible_with(actual) {
-        Some(format!("expected {to} got {from}"))
-    } else if !same_unit(expected, actual) {
-        Some(format!("explicit conversion required {from} -> {to}"))
-    } else {
-        None
     }
 }
 

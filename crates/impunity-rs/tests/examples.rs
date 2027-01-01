@@ -36,6 +36,7 @@ fn examples_match_their_comments() {
             let severity = match kind {
                 "ok" => continue, // reported below if there is a diagnostic
                 "error" => Severity::Error,
+                "warning" => Severity::Warning,
                 "unchecked" => Severity::Unchecked,
                 _ => panic!("{file}:{}: unknown comment {comment}", i + 1),
             };

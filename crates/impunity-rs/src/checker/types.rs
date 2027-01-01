@@ -163,6 +163,8 @@ pub struct Param {
     pub name: String,
     pub ty: Ty,
     pub kind: ParamKind,
+    /// The decorator converts the values of this parameter.
+    pub converted: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

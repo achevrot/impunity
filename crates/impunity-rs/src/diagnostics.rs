@@ -6,6 +6,8 @@ use std::path::PathBuf;
 pub enum Severity {
     /// The units are wrong, or the file cannot be analyzed.
     Error,
+    /// The units are different but the decorator `@impunity` converts them.
+    Warning,
     /// A unit is expected but the unit of the value is unknown: the annotation
     /// is trusted. These are always counted, and are failures in strict mode.
     Unchecked,
@@ -23,19 +25,49 @@ pub struct Diagnostic {
     pub message: String,
 }
 
-impl fmt::Display for Diagnostic {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let severity = match self.severity {
+impl Severity {
+    pub fn name(self) -> &'static str {
+        match self {
             Severity::Error => "error",
+            Severity::Warning => "warning",
             Severity::Unchecked => "unchecked",
-        };
-        write!(
-            f,
+        }
+    }
+
+    /// Escape sequence for terminals: red, yellow or cyan.
+    fn color(self) -> &'static str {
+        match self {
+            Severity::Error => "\x1b[1;31m",
+            Severity::Warning => "\x1b[1;33m",
+            Severity::Unchecked => "\x1b[1;36m",
+        }
+    }
+
+    /// Color a text for a terminal.
+    pub fn paint(self, text: &str) -> String {
+        format!("{}{text}\x1b[0m", self.color())
+    }
+}
+
+impl Diagnostic {
+    /// Same as `to_string`, with colors for a terminal.
+    pub fn colored(&self) -> String {
+        self.format(&self.severity.paint(self.severity.name()))
+    }
+
+    fn format(&self, severity: &str) -> String {
+        format!(
             "{}:{}:{}: {severity}: {}",
             self.path.display(),
             self.line,
             self.column,
             self.message
         )
+    }
+}
+
+impl fmt::Display for Diagnostic {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.format(self.severity.name()))
     }
 }

@@ -5,7 +5,7 @@ use std::rc::Rc;
 use rustpython_parser::ast::{self, CmpOp, Constant, Expr, Operator, UnaryOp};
 
 use super::types::{Ty, merge};
-use super::{Checker, mismatch};
+use super::{Checker, Place};
 use crate::units::{Rational, UnitDef};
 
 /// Methods and attributes of arrays and data frames which keep the unit.
@@ -258,9 +258,11 @@ impl Checker {
             Expr::GeneratorExp(comp) => self.comprehension(&comp.generators, &comp.elt),
             Expr::DictComp(comp) => {
                 let env = self.ctx.env.clone();
+                let decorator = self.ctx.decorator.take();
                 self.generators(&comp.generators);
                 self.expr(&comp.key);
                 let value = self.expr(&comp.value);
+                self.ctx.decorator = decorator;
                 self.ctx.env = env;
                 Ty::Map(Box::new(value))
             }
@@ -269,7 +271,9 @@ impl Checker {
                 for param in self.parameters(&lambda.args) {
                     self.ctx.env.set(&param.name, param.ty, false);
                 }
+                let decorator = self.ctx.decorator.take();
                 self.expr(&lambda.body);
+                self.ctx.decorator = decorator;
                 self.ctx.env = env;
                 Ty::unknown("lambda")
             }
@@ -382,8 +386,11 @@ impl Checker {
 
     fn comprehension(&mut self, generators: &[ast::Comprehension], element: &Expr) -> Ty {
         let env = self.ctx.env.clone();
+        // the decorator knows nothing about these variables
+        let decorator = self.ctx.decorator.take();
         self.generators(generators);
         let ty = self.expr(element);
+        self.ctx.decorator = decorator;
         self.ctx.env = env;
         Ty::Seq(Box::new(ty))
     }
@@ -447,9 +454,7 @@ impl Checker {
     pub(super) fn compare(&mut self, left: &Ty, right: &Ty, node: &Expr) {
         match (left.scalar(), right.scalar()) {
             (Ty::Quantity(left), Ty::Quantity(right)) => {
-                if let Some(message) = mismatch(&left, &right) {
-                    self.error(node, format!("comparison: {message}"));
-                }
+                self.compare_units(&left, &right, node, None, "comparison: ");
             }
             (Ty::Quantity(unit), Ty::Unknown(reason))
             | (Ty::Unknown(reason), Ty::Quantity(unit)) => {
@@ -562,9 +567,9 @@ impl Checker {
                         return Ty::Quantity(a); // 20°C + 5 K
                     }
                 }
-                if let Some(message) = mismatch(&a, &b) {
-                    self.error(node, message);
-                }
+                // the modulo is not converted
+                let place = (op != Operator::Mod).then_some(Place::Operand);
+                self.compare_units(&a, &b, node, place, "");
                 Ty::Quantity(a)
             }
             (Ty::Quantity(unit), Ty::Number | Ty::Other)

@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use rustpython_parser::ast::{self, Constant, Expr, Stmt};
+use rustpython_parser::ast::{self, Constant, Expr, Ranged, Stmt};
 
 use super::types::{Env, FunctionKind, Names, Param, ParamKind, Ty, Var, merge};
 use super::{Checker, Class, Context, Function, Scope};
@@ -50,14 +50,23 @@ impl Checker {
                 def.returns.as_deref(),
                 &def.decorator_list,
                 &def.body,
+                def.start().to_usize(),
             ),
-            Stmt::AsyncFunctionDef(def) => self.define_function(
-                def.name.as_str(),
-                &def.args,
-                def.returns.as_deref(),
-                &def.decorator_list,
-                &def.body,
-            ),
+            Stmt::AsyncFunctionDef(def) => {
+                self.define_function(
+                    def.name.as_str(),
+                    &def.args,
+                    def.returns.as_deref(),
+                    &def.decorator_list,
+                    &def.body,
+                    def.start().to_usize(),
+                );
+                // not supported by the decorator
+                if let Some(function) = self.functions.last_mut() {
+                    function.decorated = false;
+                    function.registered = false;
+                }
+            }
             Stmt::ClassDef(def) => self.define_class(def),
             Stmt::TypeAlias(alias) => {
                 if let Expr::Name(name) = alias.name.as_ref() {
@@ -75,18 +84,27 @@ impl Checker {
 
             Stmt::Assign(assign) => {
                 let alias = self.alias(&assign.value);
+                let known = self.decorated_value(&assign.value);
                 let ty = match alias {
                     Some(ty) => ty,
                     None => self.expr(&assign.value),
                 };
                 for target in &assign.targets {
+                    if let Some(known) = &known {
+                        self.decorate_target(target, known, &assign.value);
+                    }
                     self.assign(target, &ty, &assign.value);
+                    if let Some(known) = &known {
+                        self.decorate_assigned(target, known, &assign.value);
+                    }
                 }
             }
             Stmt::AnnAssign(assign) => self.visit_ann_assign(assign),
             Stmt::AugAssign(assign) => {
                 let target = self.expr(&assign.target);
+                let known = self.decorated_value(&assign.value);
                 let value = self.expr(&assign.value);
+                self.decorate_augmented(&assign.target, assign.op, known.as_ref(), &assign.value);
                 let ty = self.binop(
                     assign.op,
                     target,
@@ -96,6 +114,7 @@ impl Checker {
                     &assign.value,
                 );
                 self.assign(&assign.target, &ty, &assign.value);
+                self.forget_truth(&assign.target);
             }
             Stmt::Delete(delete) => {
                 for target in &delete.targets {
@@ -122,8 +141,12 @@ impl Checker {
             Stmt::Return(ret) => {
                 let ty = match ret.value.as_deref() {
                     Some(value) => {
+                        let known = self.decorated_value(value);
                         let ty = self.expr(value);
                         if let Some(expected) = self.ctx.expected_return.clone() {
+                            if self.ctx.converted_return {
+                                self.expect_converted(known.as_ref(), &expected, value);
+                            }
                             self.check(&expected, &ty, value, "return value: ");
                         }
                         ty
@@ -193,6 +216,7 @@ impl Checker {
         let element = self.expr(iter).element();
         self.visit_loop(orelse, |checker| {
             checker.assign(target, &element, iter);
+            checker.decorate_loop_target(target);
             checker.visit_body(body)
         });
     }
@@ -201,6 +225,7 @@ impl Checker {
         let before = self.ctx.env.clone();
         let (returns, yields) = (self.ctx.returns.len(), self.ctx.yields.len());
         let mut start = before.clone();
+        let decorator = self.ctx.decorator.clone();
         self.muted += 1;
         for _ in 0..MAX_ITERATIONS {
             self.ctx.env = start.clone();
@@ -217,6 +242,7 @@ impl Checker {
             }
         }
         self.muted -= 1;
+        self.ctx.decorator = decorator;
         self.ctx.env = start.clone();
         let terminated = body(self);
         // the body may not run at all
@@ -376,9 +402,17 @@ impl Checker {
                 return;
             }
         }
+        let belief = match &expected {
+            Ty::Quantity(unit) if self.is_plain_unit(&assign.annotation) => Some(unit.clone()),
+            _ => None,
+        };
         let ty = match &assign.value {
             Some(value) => {
+                let known = self.decorated_value(value);
                 let ty = self.expr(value);
+                if belief.is_some() {
+                    self.expect_converted(known.as_ref(), &expected, value);
+                }
                 self.check(&expected, &ty, value, "");
                 // x: float = altitude is still an altitude
                 if expected.is_informative() {
@@ -396,6 +430,14 @@ impl Checker {
             self.muted -= 1;
             declared
         };
+        if let (Scope::Module, Some(unit), Expr::Name(name)) =
+            (self.ctx.scope, &belief, assign.target.as_ref())
+        {
+            let annotated = &mut self.modules[self.ctx.module].annotated;
+            let position = assign.start().to_usize();
+            annotated.insert(name.id.to_string(), (position, unit.clone()));
+        }
+        self.declare(&assign.target, belief, None);
         match assign.target.as_ref() {
             Expr::Name(name) => {
                 let name = name.id.as_str();
@@ -513,6 +555,7 @@ impl Checker {
         returns: Option<&Expr>,
         decorators: &[Expr],
         body: &[Stmt],
+        start: usize,
     ) {
         let class = match self.ctx.scope {
             Scope::Class(id) => Some(id),
@@ -551,6 +594,15 @@ impl Checker {
             }
         }
 
+        let mut decorated = self.is_decorated(decorators);
+        if let Some(class) = class {
+            // @impunity(ignore=True) excludes a method
+            let excluded = decorators
+                .iter()
+                .any(|decorator| self.decorator(decorator) == Some(false));
+            decorated |= self.classes[class].decorated && !excluded;
+        }
+        let converted_return = returns.is_some_and(|returns| self.is_plain_unit(returns));
         let declared = returns
             .map(|returns| self.annotation(returns))
             .filter(Ty::is_informative);
@@ -569,6 +621,10 @@ impl Checker {
                 Scope::Function => Some(self.ctx.env.flatten()),
             },
             body: Rc::new(body.to_vec()),
+            start,
+            decorated,
+            registered: decorated && self.ctx.scope == Scope::Module,
+            converted_return,
         });
         let is_accessor = decorators.iter().any(|decorator| {
             matches!(decorator, Expr::Attribute(a) if matches!(a.attr.as_str(), "setter" | "deleter"))
@@ -623,7 +679,16 @@ impl Checker {
                 &format!("default value of `{name}`: "),
             );
         }
-        Param { name, ty, kind }
+        let converted = match arg.annotation.as_deref() {
+            Some(annotation) => self.is_plain_unit(annotation),
+            None => false,
+        };
+        Param {
+            name,
+            ty,
+            kind,
+            converted,
+        }
     }
 
     fn define_class(&mut self, def: &ast::StmtClassDef) {
@@ -645,6 +710,7 @@ impl Checker {
             };
         }
 
+        let decorated = self.is_decorated(&def.decorator_list);
         let id = self.classes.len();
         self.classes.push(Class {
             name: def.name.to_string(),
@@ -653,6 +719,7 @@ impl Checker {
             fields: Vec::new(),
             is_dataclass,
             initialized: false,
+            decorated,
         });
         self.ctx.env.set(def.name.as_str(), Ty::Class(id), false);
         self.sync_globals();

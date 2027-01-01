@@ -45,6 +45,16 @@ fn error(source: &str, expected: &str) {
 }
 
 #[track_caller]
+fn warning(source: &str, expected: &str) {
+    assert_eq!(messages(source, Severity::Error), Vec::<String>::new());
+    let found = messages(source, Severity::Warning);
+    assert!(
+        found.iter().any(|message| message.contains(expected)),
+        "expected {expected:?}, got {found:?}"
+    );
+}
+
+#[track_caller]
 fn unchecked(source: &str, expected: &str) {
     assert_eq!(messages(source, Severity::Error), Vec::<String>::new());
     let found = messages(source, Severity::Unchecked);
@@ -192,6 +202,60 @@ fn numpy_functions() {
         "call to `numpy.foo`",
     );
     ok("from math import hypot\ndef f(d: m) -> m:\n    return hypot(d, d)");
+}
+
+#[test]
+fn the_decorator_converts() {
+    let deco =
+        "from impunity import impunity\n@impunity\ndef g(h: m) -> m:\n    return h\n@impunity\n";
+    for body in [
+        "(x: ft) -> m:\n    return 2 * x",
+        "(x: ft):\n    y: m = x",
+        "(x: ft, z: m) -> m:\n    return z - x",
+        "(x: ft):\n    return g(h=x)",
+        "(x: ft):\n    for i in range(3):\n        y: m = g(x)",
+        "(x: ft, z: m):\n    z += x",
+        // the annotation is trusted
+        "(x: Any) -> ft:\n    y: m\n    y = x.v\n    return y",
+        // x and z are converted to the same unit first
+        "(x: ft, z: m) -> ratio:\n    return x / z",
+        "(x: ft, z: m) -> m:\n    y = x * z\n    return y ** (1 / 2)",
+    ] {
+        warning(&format!("{deco}def f{body}"), "by @impunity");
+    }
+    warning(
+        &format!("{deco}class A:\n    def f(self, x: ft) -> m:\n        return g(x)"),
+        "implicit conversion ft -> m by @impunity",
+    );
+}
+
+#[test]
+fn the_decorator_does_not_convert_everywhere() {
+    let deco = "from impunity import impunity\n@impunity\n";
+    for body in [
+        "(x: ft) -> m:\n    return -x",
+        "(x: ft, z: m):\n    return x > z",
+        "(x: ft, z: m):\n    return np.abs(z + x)",
+        "(x: ft) -> tuple[m, m]:\n    return x, 1",
+        "(x: ft) -> 'm | None':\n    return x",
+        "(x: deg):\n    return np.sin(x)",
+        "(x: ft, z: ft) -> m:\n    y = np.sqrt(x * z)\n    return y",
+    ] {
+        error(&format!("{deco}def f{body}"), "not done by @impunity here");
+    }
+    // incompatible units are always errors
+    error(
+        &format!("{deco}def f(t: s) -> m:\n    return t"),
+        "expected m got s",
+    );
+    // the decorator takes self.h for a number, and converts twice
+    let class = "class A:\n    def __init__(self):\n        self.h: m = 1\n";
+    let source =
+        format!("{class}    @impunity\n    def f(self, x: ft) -> m:\n        return self.h + x");
+    error(
+        &format!("from impunity import impunity\n{source}"),
+        "explicit conversion required",
+    );
 }
 
 #[test]
@@ -447,6 +511,7 @@ fn positions() {
         diagnostic.to_string(),
         "a.py:2:19: error: return value: expected m got s"
     );
+    assert!(diagnostic.colored().contains("\x1b[1;31merror\x1b[0m: "));
 }
 
 struct Folder(PathBuf);

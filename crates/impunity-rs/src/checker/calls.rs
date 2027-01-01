@@ -3,6 +3,7 @@
 use rustpython_parser::ast::{self, Expr, Operator};
 
 use super::Checker;
+use super::decorator::Known;
 use super::expressions::{constant, difference};
 use super::statements::string;
 use super::types::{ParamKind, Ty};
@@ -11,6 +12,8 @@ use crate::units::Rational;
 struct Argument<'a> {
     ty: Ty,
     node: &'a Expr,
+    /// What the decorator knows about the value, if it may convert it.
+    known: Option<Known>,
 }
 
 struct Arguments<'a> {
@@ -47,7 +50,8 @@ impl Checker {
         } else {
             self.expr(&call.func)
         };
-        let args = self.arguments(call);
+        let registered = self.registered(&call.func).is_some();
+        let args = self.arguments(call, registered);
         match function {
             Ty::Function(id) => self.call_function(id, 0, &args),
             Ty::Method(id) => self.call_function(id, 1, &args),
@@ -57,28 +61,43 @@ impl Checker {
         }
     }
 
-    fn arguments<'a>(&mut self, call: &'a ast::ExprCall) -> Arguments<'a> {
+    fn arguments<'a>(&mut self, call: &'a ast::ExprCall, registered: bool) -> Arguments<'a> {
         let mut args = Arguments {
             positional: Vec::new(),
             starred: false,
             keywords: Vec::new(),
         };
         for node in &call.args {
+            let starred = args.starred || matches!(node, Expr::Starred(_));
+            let known = match registered && !starred {
+                true => self.decorated_value(node),
+                false => None,
+            };
             let ty = self.expr(node);
             match (node, ty) {
                 (Expr::Starred(_), Ty::Tuple(items)) if !args.starred => {
-                    let items = items.into_iter().map(|ty| Argument { ty, node });
+                    let items = items.into_iter().map(|ty| Argument {
+                        ty,
+                        node,
+                        known: None,
+                    });
                     args.positional.extend(items);
                 }
                 (Expr::Starred(_), _) => args.starred = true,
-                (_, ty) if !args.starred => args.positional.push(Argument { ty, node }),
+                (_, ty) if !args.starred => args.positional.push(Argument { ty, node, known }),
                 _ => {}
             }
         }
         for keyword in &call.keywords {
-            let (ty, node) = (self.expr(&keyword.value), &keyword.value);
+            let node = &keyword.value;
+            let known = match registered && keyword.arg.is_some() {
+                true => self.decorated_value(node),
+                false => None,
+            };
+            let ty = self.expr(node);
             if let Some(name) = &keyword.arg {
-                args.keywords.push((name.as_str(), Argument { ty, node }));
+                args.keywords
+                    .push((name.as_str(), Argument { ty, node, known }));
             }
         }
         args
@@ -111,6 +130,9 @@ impl Checker {
                 },
             };
             let context = format!("argument `{}` of `{name}`: ", param.name);
+            if param.converted && param.kind != ParamKind::VarPositional {
+                self.expect_converted(arg.known.as_ref(), &param.ty, arg.node);
+            }
             self.check(&param.ty, &arg.ty, arg.node, &context);
         }
         for (keyword, arg) in &args.keywords {
@@ -126,6 +148,9 @@ impl Checker {
                 });
             if let Some(param) = param {
                 let context = format!("argument `{keyword}` of `{name}`: ");
+                if param.converted && param.kind != ParamKind::VarKeyword {
+                    self.expect_converted(arg.known.as_ref(), &param.ty, arg.node);
+                }
                 self.check(&param.ty, &arg.ty, arg.node, &context);
             }
         }
@@ -152,6 +177,7 @@ impl Checker {
                         name,
                         ty,
                         kind: ParamKind::Regular,
+                        converted: false,
                     })
                     .collect();
                 self.check_arguments(&name, &params, args);
@@ -171,7 +197,7 @@ impl Checker {
         let name = attribute.attr.as_str();
         match base {
             Ty::Seq(item) => {
-                let args = self.arguments(call);
+                let args = self.arguments(call, false);
                 let added = match name {
                     "append" | "add" | "appendleft" => args.ty(0),
                     "insert" => args.ty(1),
@@ -197,7 +223,7 @@ impl Checker {
                 Some(Ty::Other)
             }
             Ty::Map(value) => {
-                let args = self.arguments(call);
+                let args = self.arguments(call, false);
                 Some(match name {
                     "get" | "pop" | "setdefault" => match args.positional.get(1) {
                         Some(default) => self.join((**value).clone(), default.ty.clone(), node),
@@ -212,7 +238,7 @@ impl Checker {
                 })
             }
             Ty::Quantity(unit) => {
-                let args = self.arguments(call);
+                let args = self.arguments(call, false);
                 Some(match name {
                     // values which replace or limit the others
                     "clip" | "fillna" => {
@@ -234,7 +260,7 @@ impl Checker {
                 })
             }
             Ty::Number if name == "fill" => {
-                let args = self.arguments(call);
+                let args = self.arguments(call, false);
                 if let Expr::Name(target) = attribute.value.as_ref() {
                     self.ctx.env.set(target.id.as_str(), args.ty(0), false);
                 }
@@ -242,7 +268,7 @@ impl Checker {
             }
             Ty::Other => {
                 // "{}".format(x), text.split(",")
-                self.arguments(call);
+                self.arguments(call, false);
                 Some(Ty::Other)
             }
             _ => None,
