@@ -30,3 +30,14 @@ jobs:
 
       - name: Run tests
         run: cargo test --release --locked
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Compare with the decorator
+        shell: bash
+        run: |
+          cargo build --release --locked
+          uv run --python 3.14 pytest tests/test_checker.py -rs
