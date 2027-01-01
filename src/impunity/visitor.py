@@ -1033,6 +1033,11 @@ class Visitor(ast.NodeTransformer):
         value = self.get_node_unit(node.value)
 
         if value.unit is None:
+            if isinstance(node.value, ast.Dict):
+                # A dictionary replaces the previous scalar and its unit.
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        self.vars.pop(target.id, None)
             return node
         if value.node != node.value:
             new_node = ast.Assign(

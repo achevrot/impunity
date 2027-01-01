@@ -102,6 +102,18 @@ class Assign(unittest.TestCase):
         self.assertEqual(pressure(False), {"Pa": (("points",), 101325)})
 
     @impunity
+    def test_dict_reassignment_clears_previous_unit(self) -> None:
+        data: "m" = 1
+        data = {"count": 2}
+        count: "cm" = data["count"]
+        self.assertEqual(count, 2)
+
+        length: "m" = 3
+        data = length
+        converted: "cm" = data
+        self.assertEqual(converted, 300)
+
+    @impunity
     def test_no_unit(self) -> None:
         no_unit = 0
         self.assertEqual(identity_m(0), 0)
