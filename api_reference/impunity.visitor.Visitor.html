@@ -53,24 +53,38 @@
 <li class="toctree-l2 current"><a class="current reference internal" href="#">impunity.visitor</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#impunity.visitor.Visitor"><code class="docutils literal notranslate"><span class="pre">Visitor</span></code></a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.add_func"><code class="docutils literal notranslate"><span class="pre">Visitor.add_func()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.annotation_unit"><code class="docutils literal notranslate"><span class="pre">Visitor.annotation_unit()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.attribute_loading"><code class="docutils literal notranslate"><span class="pre">Visitor.attribute_loading()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.attribute_unit"><code class="docutils literal notranslate"><span class="pre">Visitor.attribute_unit()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.convert_arguments"><code class="docutils literal notranslate"><span class="pre">Visitor.convert_arguments()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.evaluate_annotation"><code class="docutils literal notranslate"><span class="pre">Visitor.evaluate_annotation()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.find_method"><code class="docutils literal notranslate"><span class="pre">Visitor.find_method()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.generic_visit"><code class="docutils literal notranslate"><span class="pre">Visitor.generic_visit()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.get_annotation_unit"><code class="docutils literal notranslate"><span class="pre">Visitor.get_annotation_unit()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.get_annotations"><code class="docutils literal notranslate"><span class="pre">Visitor.get_annotations()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.get_func"><code class="docutils literal notranslate"><span class="pre">Visitor.get_func()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.get_module"><code class="docutils literal notranslate"><span class="pre">Visitor.get_module()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.get_node_unit"><code class="docutils literal notranslate"><span class="pre">Visitor.get_node_unit()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.is_absolute"><code class="docutils literal notranslate"><span class="pre">Visitor.is_absolute()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.is_annotated_type"><code class="docutils literal notranslate"><span class="pre">Visitor.is_annotated_type()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.node_convert"><code class="docutils literal notranslate"><span class="pre">Visitor.node_convert()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.signature"><code class="docutils literal notranslate"><span class="pre">Visitor.signature()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.temperatures"><code class="docutils literal notranslate"><span class="pre">Visitor.temperatures()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit"><code class="docutils literal notranslate"><span class="pre">Visitor.visit()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_AnnAssign"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_AnnAssign()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_Assign"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_Assign()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_AugAssign"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_AugAssign()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_Call"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_Call()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_ClassDef"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_ClassDef()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_DictComp"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_DictComp()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_For"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_For()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_FunctionDef"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_FunctionDef()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_GeneratorExp"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_GeneratorExp()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_Lambda"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_Lambda()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_ListComp"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_ListComp()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_Return"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_Return()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_comprehension"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_comprehension()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_SetComp"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_SetComp()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_scope"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_scope()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -149,6 +163,40 @@ tracked by impunity</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.annotation_unit">
+<span class="sig-name descname"><span class="pre">annotation_unit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">annotation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">module</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.annotation_unit" title="Link to this definition"></a></dt>
+<dd><p>Unit in the annotation of a variable of a module</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.attribute_loading">
+<span class="sig-name descname"><span class="pre">attribute_loading</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.attribute_loading" title="Link to this definition"></a></dt>
+<dd><p>Find the units of the attributes in the source of the class.</p>
+<p>The class does not exist yet when one of its methods is decorated.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.attribute_unit">
+<span class="sig-name descname"><span class="pre">attribute_unit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.attribute_unit" title="Link to this definition"></a></dt>
+<dd><p>Unit of a.b: an attribute of the class or a variable of a module</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="impunity.visitor.Visitor.convert_arguments">
 <span class="sig-name descname"><span class="pre">convert_arguments</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">module</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">signature</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">warn_unitless</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.convert_arguments" title="Link to this definition"></a></dt>
 <dd><p>Check the arguments of a call to a function known by impunity, and
@@ -162,13 +210,24 @@ convert them to the units in its signature.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="impunity.visitor.Visitor.evaluate_annotation">
-<span class="sig-name descname"><span class="pre">evaluate_annotation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">annotation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fun</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.evaluate_annotation" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">evaluate_annotation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">annotation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.evaluate_annotation" title="Link to this definition"></a></dt>
 <dd><p>Evaluate a string annotation: it is either the source code of the
 annotation (from __future__ import annotations) or directly a unit.</p>
 <p>Returns None if the annotation is neither.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.find_method">
+<span class="sig-name descname"><span class="pre">find_method</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.find_method" title="Link to this definition"></a></dt>
+<dd><p>Method of the decorated class defined by this node.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<code class="xref py py-data docutils literal notranslate"><span class="pre">FunctionType</span></code>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -224,6 +283,28 @@ Returns None if the function is not annotated.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.get_func">
+<span class="sig-name descname"><span class="pre">get_func</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">module</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.get_func" title="Link to this definition"></a></dt>
+<dd><p>Function called in the code, if it is tracked by impunity.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.get_module">
+<span class="sig-name descname"><span class="pre">get_module</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.get_module" title="Link to this definition"></a></dt>
+<dd><p>Module known as “a.b” in the code of the function.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/types.html#types.ModuleType" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ModuleType</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="impunity.visitor.Visitor.get_node_unit">
 <span class="sig-name descname"><span class="pre">get_node_unit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.get_node_unit" title="Link to this definition"></a></dt>
 <dd><p>Method to induce the unit of a node through recursive
@@ -237,6 +318,28 @@ calls on children if any.</p>
 <dt>Args:</dt><dd><p>node (ast.AST): input node</p>
 </dd>
 <dt>Returns:</dt><dd><p>QuantityNode: QuantityNode(node, induced_unit)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.is_absolute">
+<span class="sig-name descname"><span class="pre">is_absolute</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">unit</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.is_absolute" title="Link to this definition"></a></dt>
+<dd><p>Is zero not really zero, as for degC?</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.is_annotated_type">
+<span class="sig-name descname"><span class="pre">is_annotated_type</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.is_annotated_type" title="Link to this definition"></a></dt>
+<dd><p>Is it typing.Annotated, possibly imported with another name?</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -275,6 +378,33 @@ accordingly and returns it.</p>
 <li><p>QuantityNode: Input Quantity Node, eventually modified for unit</p></li>
 </ul>
 <p>coherence.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.signature">
+<span class="sig-name descname"><span class="pre">signature</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fun</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.signature" title="Link to this definition"></a></dt>
+<dd><p>Evaluated annotations of a function</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.temperatures">
+<span class="sig-name descname"><span class="pre">temperatures</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">left</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">right</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.temperatures" title="Link to this definition"></a></dt>
+<dd><p>Addition or subtraction with temperatures such as 20 degC.</p>
+<ul class="simple">
+<li><p>degC - degC is a difference, in delta_degC;</p></li>
+<li><p>degC + K and degC - K: the second one is a difference;</p></li>
+<li><p>K + degC and K - degC: the second one is converted to K.</p></li>
+</ul>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="impunity.quantityNode.html#impunity.quantityNode.QuantityNode" title="impunity.quantityNode.QuantityNode"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuantityNode</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -382,6 +512,18 @@ a class defintion. Is can be the root node in impunity</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.visit_DictComp">
+<span class="sig-name descname"><span class="pre">visit_DictComp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.visit_DictComp" title="Link to this definition"></a></dt>
+<dd><p>Comprehensions and lambdas have their own variables, and hide
+those of the function with the same name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.AST" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AST</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="impunity.visitor.Visitor.visit_For">
 <span class="sig-name descname"><span class="pre">visit_For</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.visit_For" title="Link to this definition"></a></dt>
 <dd><p>Method called by the visitor if the visited node is a for loop node.
@@ -404,7 +546,7 @@ Checks the units in the node and returns it eventually modified.</p>
 function defintion. Is usually the root node in impunity</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.FunctionDef" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">FunctionDef</span></code></a></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.FunctionDef" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">FunctionDef</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.AsyncFunctionDef" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AsyncFunctionDef</span></code></a>]</span></p>
 </dd>
 </dl>
 <dl class="simple">
@@ -414,18 +556,37 @@ function defintion. Is usually the root node in impunity</p>
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="impunity.visitor.Visitor.visit_ListComp">
-<span class="sig-name descname"><span class="pre">visit_ListComp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.visit_ListComp" title="Link to this definition"></a></dt>
-<dd><p>Method called by the visitor if the visited node is a List
-Comprehension node.
-Checks the units in the node and returns it eventually modified.</p>
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.visit_GeneratorExp">
+<span class="sig-name descname"><span class="pre">visit_GeneratorExp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.visit_GeneratorExp" title="Link to this definition"></a></dt>
+<dd><p>Comprehensions and lambdas have their own variables, and hide
+those of the function with the same name.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.ListComp" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ListComp</span></code></a></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.AST" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AST</span></code></a></span></p>
 </dd>
 </dl>
-<dl class="simple">
-<dt>Args:</dt><dd><p>node (ast.ListComp): input node</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.visit_Lambda">
+<span class="sig-name descname"><span class="pre">visit_Lambda</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.visit_Lambda" title="Link to this definition"></a></dt>
+<dd><p>Comprehensions and lambdas have their own variables, and hide
+those of the function with the same name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.AST" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AST</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.visit_ListComp">
+<span class="sig-name descname"><span class="pre">visit_ListComp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.visit_ListComp" title="Link to this definition"></a></dt>
+<dd><p>Comprehensions and lambdas have their own variables, and hide
+those of the function with the same name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.AST" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AST</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -448,18 +609,25 @@ Checks the units in the node and returns it eventually modified.</p>
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="impunity.visitor.Visitor.visit_comprehension">
-<span class="sig-name descname"><span class="pre">visit_comprehension</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.visit_comprehension" title="Link to this definition"></a></dt>
-<dd><p>Method called by the visitor if the visited node is a
-Comprehension node.
-Checks the units in the node and returns it eventually modified.</p>
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.visit_SetComp">
+<span class="sig-name descname"><span class="pre">visit_SetComp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.visit_SetComp" title="Link to this definition"></a></dt>
+<dd><p>Comprehensions and lambdas have their own variables, and hide
+those of the function with the same name.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.comprehension" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">comprehension</span></code></a></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.AST" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AST</span></code></a></span></p>
 </dd>
 </dl>
-<dl class="simple">
-<dt>Args:</dt><dd><p>node (ast.comprehension): input node</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.visit_scope">
+<span class="sig-name descname"><span class="pre">visit_scope</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.visit_scope" title="Link to this definition"></a></dt>
+<dd><p>Comprehensions and lambdas have their own variables, and hide
+those of the function with the same name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.AST" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AST</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
