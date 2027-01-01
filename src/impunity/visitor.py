@@ -673,6 +673,11 @@ class Visitor(ast.NodeTransformer):
         self.vars, self.nested, self.fun = outer
         return node
 
+    def visit_AsyncFunctionDef(
+        self, node: ast.AsyncFunctionDef
+    ) -> FunctionNode:
+        return self.visit_FunctionDef(node)
+
     def find_method(self, node: FunctionNode) -> Optional[types.FunctionType]:
         """Method of the decorated class defined by this node."""
         lines = {node.lineno, *(d.lineno for d in node.decorator_list)}
@@ -961,6 +966,13 @@ class Visitor(ast.NodeTransformer):
                     + "Binary Operation not supported yet."
                 )
             return QuantityNode(node, None)
+
+        elif isinstance(node, ast.UnaryOp) and isinstance(
+            node.op, (ast.USub, ast.UAdd)
+        ):
+            operand = self.get_node_unit(node.operand)
+            unary = ast.UnaryOp(node.op, cast(ast.expr, operand.node))
+            return QuantityNode(ast.copy_location(unary, node), operand.unit)
 
         elif isinstance(node, ast.IfExp):
             body = self.get_node_unit(node.body)

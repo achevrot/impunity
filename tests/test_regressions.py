@@ -1,5 +1,6 @@
 # No `from __future__ import annotations` here: string annotations must be
 # understood as units even when they are not stringified a second time.
+import asyncio
 import unittest
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -402,6 +403,26 @@ class Regressions(unittest.TestCase):
         self.assertEqual(len(cm.output), 3)
         self.assertEqual(f(1, 2), 3)
         self.assertEqual(g(1, 2), 0.5)
+
+    def test_unary_operators(self) -> None:
+        @impunity
+        def f(h: foot) -> meter:
+            return -h
+
+        self.assertAlmostEqual(f(1000), -304.8)
+
+    def test_async_function(self) -> None:
+        @impunity
+        async def f(h: foot) -> meter:
+            return h
+
+        class A:
+            @impunity
+            async def f(self, h: foot) -> meter:
+                return h
+
+        self.assertAlmostEqual(asyncio.run(f(1000)), 304.8)
+        self.assertAlmostEqual(asyncio.run(A().f(1000)), 304.8)
 
 
 if __name__ == "__main__":
