@@ -452,6 +452,27 @@ class Regressions(unittest.TestCase):
         self.assertAlmostEqual(k(1000), 304.8)
         self.assertEqual(n(1000), 1)
 
+    def test_ignore_methods(self) -> None:
+        @impunity(ignore_methods=True)
+        class Ignored:
+            height: meter = 1
+
+            def without(self, h: foot) -> meter:
+                return h
+
+            @impunity
+            def decorated(self, h: foot) -> meter:
+                return self.height + h
+
+            @property
+            @impunity
+            def feet(self) -> foot:
+                return self.height
+
+        self.assertEqual(Ignored().without(1000), 1000)
+        self.assertAlmostEqual(Ignored().decorated(1000), 305.8)
+        self.assertAlmostEqual(Ignored().feet, 1 / 0.3048)
+
 
 if __name__ == "__main__":
     unittest.main()

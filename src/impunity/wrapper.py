@@ -180,6 +180,27 @@ def impunity(
     `function_to_ignore` is excluded from unit coherence checking,
     allowing you to selectively ignore specific functions or methods.
 
+    - **ignore_methods** : bool
+
+    When a class is decorated with `ignore_methods=True`, only its attributes
+    are checked. The methods are left as they are, except those which have
+    their own decorator.
+
+    .. code-block:: python
+
+        from impunity import impunity
+
+        @impunity(ignore_methods=True)
+        class MyClass:
+            distance: "meters"
+
+            def ignored(self, distance: "feet") -> "meters":
+                return distance
+
+            @impunity
+            def checked(self, distance: "feet") -> "meters":
+                return distance
+
     - **rewrite** : Union[bool, str]
 
     The `rewrite` parameter enables you to specify a file path where the
@@ -229,6 +250,10 @@ def impunity(
                 idx = f_str.find("\n") + 1
                 f.write(f_str[idx:])
                 f.write("\n")
+
+        if ignore_methods and isinstance(fun, type):
+            # keep the conversions of the methods which have the decorator
+            return fun
 
         replace_code(fun, tree)
         return fun
