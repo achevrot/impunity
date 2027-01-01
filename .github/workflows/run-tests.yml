@@ -2,8 +2,11 @@ name: tests
 
 on:
   push:
-  pull_request_target:
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
@@ -21,9 +24,6 @@ jobs:
           - "3.14"
           - "3.15"
           - "3.14t"
-
-    env:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
     defaults:
       run:
@@ -64,6 +64,8 @@ jobs:
           uv run coverage report
 
       - name: Upload coverage to Codecov
-        if: ${{ github.event_name != 'pull_request_target' && matrix.os == 'ubuntu-latest' }}
+        if: ${{ github.event_name != 'pull_request' && matrix.os == 'ubuntu-latest' }}
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         run: |
           uv run codecov
