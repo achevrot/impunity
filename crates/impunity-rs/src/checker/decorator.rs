@@ -8,12 +8,12 @@
 //!
 //! It mirrors `get_node_unit` in `src/impunity/visitor.py`.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::rc::Rc;
 
-use rustpython_parser::ast::{self, Constant, Expr, Operator, Ranged};
+use rustpython_parser::ast::{self, Constant, Expr, Operator, Ranged, Stmt, UnaryOp};
 
-use super::expressions::constant;
+use super::expressions::{constant, difference};
 use super::types::{ParamKind, Ty, same_unit};
 use super::{Checker, Function};
 use crate::units::UnitDef;
@@ -35,6 +35,9 @@ pub(super) struct Known {
     belief: Option<Unit>,
     /// The real unit, after the conversions. None: the same as in the checker.
     truth: Option<Ty>,
+    /// Type of the variable in the checker at that time. If it has changed,
+    /// the real unit is no longer known.
+    seen: Option<Ty>,
     /// The decorator has already seen this variable.
     tracked: bool,
 }
@@ -44,7 +47,18 @@ impl Known {
         Self {
             belief,
             truth: Some(truth),
+            seen: None,
             tracked: true,
+        }
+    }
+
+    /// A variable with the same unit as in the checker.
+    fn variable(belief: Option<Unit>, tracked: bool) -> Self {
+        Self {
+            belief,
+            truth: None,
+            seen: None,
+            tracked,
         }
     }
 
@@ -101,21 +115,25 @@ fn key(node: &Expr, place: Place) -> (usize, usize, Place) {
 
 impl Decorator {
     pub(super) fn new(function: &Function) -> Self {
-        let mut names = BTreeMap::new();
+        // nested functions see the variables of the enclosing one
+        let (start, mut names) = match &function.enclosing {
+            Some(outer) => (outer.start, outer.names.clone()),
+            None => (function.start, BTreeMap::new()),
+        };
+        // local variables hide the others
+        for name in local_names(&function.body) {
+            names.insert(name, Known::variable(None, false));
+        }
         for param in &function.params {
             let belief = match param.kind {
-                ParamKind::Regular if param.converted => Known::unit(&param.ty),
+                ParamKind::VarPositional | ParamKind::VarKeyword => None,
+                _ if param.converted => Known::unit(&param.ty),
                 _ => None,
             };
-            let known = Known {
-                belief,
-                truth: None,
-                tracked: param.kind == ParamKind::Regular,
-            };
-            names.insert(param.name.clone(), known);
+            names.insert(param.name.clone(), Known::variable(belief, param.annotated));
         }
         Self {
-            start: function.start,
+            start,
             names,
             converted: HashSet::new(),
         }
@@ -203,7 +221,9 @@ impl Checker {
         };
         self.silently(|checker| {
             for (name, known) in names {
-                if let Some(ty) = known.truth {
+                let current = checker.ctx.env.get(&name).map(|var| &var.ty);
+                if known.truth.is_some() && current == known.seen.as_ref() {
+                    let ty = known.truth.unwrap_or(Ty::Other);
                     checker.ctx.env.set(&name, ty, false);
                 }
             }
@@ -223,13 +243,9 @@ impl Checker {
             Expr::Attribute(attribute) => {
                 let name = attribute.attr.as_str();
                 let base = self.silently(|checker| checker.expr(&attribute.value));
-                let local = self.ctx.decorator.as_ref();
-                match (local.and_then(|d| d.names.get(name)), base) {
-                    // h and self.h are the same for the decorator
-                    (Some(known), _) => known.belief.clone(),
-                    (None, Ty::Module(id)) => {
-                        self.modules[id].annotated.get(name).map(|(_, u)| u.clone())
-                    }
+                match base {
+                    Ty::Instance(id) if is_self(node) => self.classes[id].units.get(name).cloned(),
+                    Ty::Module(id) => self.modules[id].annotated.get(name).map(|(_, u)| u.clone()),
                     _ => None,
                 }
             }
@@ -240,6 +256,9 @@ impl Checker {
                 }
                 _ => None,
             },
+            Expr::UnaryOp(unary) if matches!(unary.op, UnaryOp::USub | UnaryOp::UAdd) => {
+                return self.known(&unary.operand);
+            }
             Expr::IfExp(ifexp) => {
                 let (body, orelse) = (self.known(&ifexp.body), self.known(&ifexp.orelse));
                 let same = match (&body.belief, &orelse.belief) {
@@ -272,9 +291,7 @@ impl Checker {
 
     fn believed_name(&self, name: &str) -> Option<Unit> {
         let decorator = self.ctx.decorator.as_ref()?;
-        if let Some(known) = decorator.names.get(name)
-            && known.tracked
-        {
+        if let Some(known) = decorator.names.get(name) {
             return known.belief.clone();
         }
         let annotated = &self.modules[self.ctx.module].annotated;
@@ -300,15 +317,24 @@ impl Checker {
         let mut converted = false;
         let known = match (&left.belief, &right.belief) {
             (Some(a), Some(b)) if a.compatible_with(b) => {
-                // the factor is wrong if there is an offset
-                let linear = a.offset == 0.0 && b.offset == 0.0;
-                converted = linear && left.right().is_some() && right.right().is_some();
-                let truth = if converted {
-                    Ty::Quantity(a.clone())
-                } else {
-                    Ty::unknown("")
+                let unit = match (is_absolute(a), is_absolute(b)) {
+                    // 20 degC - 10 degC
+                    (true, true) if binop.op == Operator::Sub => Some(difference(a)),
+                    (true, true) => None,
+                    // 5 delta_degC + 20 degC
+                    (false, true)
+                        if binop.op == Operator::Add && a.symbol.starts_with("delta_") =>
+                    {
+                        Some(b.clone())
+                    }
+                    _ => Some(a.clone()),
                 };
-                Known::new(Some(a.clone()), truth)
+                converted = unit.is_some() && left.right().is_some() && right.right().is_some();
+                let truth = match &unit {
+                    Some(unit) if converted => Ty::Quantity(unit.clone()),
+                    _ => Ty::unknown(""),
+                };
+                Known::new(unit, truth)
             }
             (Some(_), Some(_)) => Known::new(self.parsed("dimensionless"), Ty::unknown("")),
             (a, b) => {
@@ -328,6 +354,11 @@ impl Checker {
     fn known_product(&mut self, binop: &ast::ExprBinOp, node: &Expr) -> Known {
         let (left, mut right) = (self.known(&binop.left), self.known(&binop.right));
         let divides = binop.op == Operator::Div;
+        if let (Some(a), Some(b)) = (&left.belief, &right.belief)
+            && (is_absolute(a) || is_absolute(b))
+        {
+            return Known::new(None, Ty::unknown(""));
+        }
         let belief = match (&left.belief, &right.belief) {
             (Some(a), Some(b)) if a.compatible_with(b) => {
                 // the right operand is converted first
@@ -410,8 +441,9 @@ impl Checker {
             return None;
         };
         let function = &self.functions[id];
-        let defined = function.module != self.ctx.module || function.start < start;
-        (function.registered && defined && function.name == name).then_some(id)
+        let imported = function.module != self.ctx.module;
+        let defined = imported || function.start < start && function.name == name;
+        (function.registered && defined).then_some(id)
     }
 
     /// The decorator converts this value if it is not in the expected unit.
@@ -425,9 +457,30 @@ impl Checker {
 
     /// `target = value`, before the assignment.
     pub(super) fn decorate_target(&mut self, target: &Expr, known: &Known, node: &Expr) {
-        if let (Expr::Name(name), Some(_)) = (target, &known.belief)
-            && let Some(expected) = self.believed_name(name.id.as_str())
-        {
+        if known.belief.is_none() {
+            return;
+        }
+        let expected = match target {
+            Expr::Name(name) => {
+                let decorator = self.ctx.decorator.as_ref();
+                let variable = decorator.and_then(|d| d.names.get(name.id.as_str()));
+                variable.and_then(|variable| variable.belief.clone())
+            }
+            Expr::Attribute(attribute) if is_self(target) => {
+                match self.silently(|checker| checker.expr(&attribute.value)) {
+                    Ty::Instance(id) => {
+                        let class = &self.classes[id];
+                        let name = attribute.attr.as_str();
+                        let unit = class.units.get(name);
+                        unit.filter(|_| class.declared_units.contains(name))
+                            .cloned()
+                    }
+                    _ => None,
+                }
+            }
+            _ => None,
+        };
+        if let Some(expected) = expected {
             self.expect_converted(Some(known), &Ty::Quantity(expected), node);
         }
     }
@@ -437,13 +490,16 @@ impl Checker {
         match target {
             Expr::Name(name) => {
                 let name = name.id.as_str();
-                let previous = self.believed_name(name);
+                let seen = self.ctx.env.get(name).map(|var| var.ty.clone());
                 let declared = self.ctx.env.get(name).is_some_and(|var| var.declared);
                 let Some(decorator) = &mut self.ctx.decorator else {
                     return;
                 };
-                let tracked = decorator.names.get(name).is_some_and(|n| n.tracked);
+                let variable = decorator.names.get(name).filter(|known| known.tracked);
+                let tracked = variable.is_some();
+                let previous = variable.and_then(|known| known.belief.clone());
                 let mut next = known.clone();
+                next.seen = seen;
                 if declared && known.belief.is_none() && matches!(known.truth, Some(Ty::Unknown(_)))
                 {
                     next.truth = None; // the annotation is trusted
@@ -454,10 +510,14 @@ impl Checker {
                         next.truth = Some(Ty::Quantity(unit.clone()));
                     }
                 }
-                if tracked || previous.is_some() {
-                    next.belief = previous;
+                if matches!(node, Expr::Dict(_)) {
+                    next.tracked = false;
+                } else {
+                    if tracked {
+                        next.belief = previous;
+                    }
+                    next.tracked = tracked || known.belief.is_some();
                 }
-                next.tracked = tracked || known.belief.is_some();
                 decorator.names.insert(name.to_string(), next);
             }
             Expr::Tuple(targets) => {
@@ -499,9 +559,11 @@ impl Checker {
     /// The decorator gives a unit to a variable, without any conversion.
     pub(super) fn declare(&mut self, target: &Expr, belief: Option<Unit>, truth: Option<Ty>) {
         if let (Expr::Name(name), Some(decorator)) = (target, &mut self.ctx.decorator) {
+            let seen = self.ctx.env.get(name.id.as_str()).map(|var| var.ty.clone());
             let known = Known {
                 belief,
                 truth,
+                seen,
                 tracked: true,
             };
             decorator.names.insert(name.id.to_string(), known);
@@ -522,7 +584,16 @@ impl Checker {
         let target = self.known(target);
         let sum = matches!(op, Operator::Add | Operator::Sub);
         let converted = match target.right() {
-            Some(unit) => sum && value.converts_to(&Ty::Quantity(unit.clone())),
+            Some(unit) => {
+                // the value is a difference of temperatures
+                let absolute = value.belief.as_ref().is_some_and(|unit| is_absolute(unit));
+                let unit = if absolute {
+                    unit.clone()
+                } else {
+                    difference(unit)
+                };
+                sum && value.converts_to(&Ty::Quantity(unit))
+            }
             None => false,
         };
         if let Some(decorator) = &mut self.ctx.decorator {
@@ -537,4 +608,240 @@ impl Checker {
             _ => {}
         }
     }
+
+    // --- scopes
+
+    /// Comprehensions and lambdas have their own variables.
+    pub(super) fn hide_names(&mut self, names: &[String]) {
+        if let Some(decorator) = &mut self.ctx.decorator {
+            for name in names {
+                let known = Known::variable(None, true);
+                decorator.names.insert(name.clone(), known);
+            }
+        }
+    }
+
+    /// End of a comprehension or of a lambda.
+    pub(super) fn restore_names(&mut self, saved: Option<Decorator>) {
+        let inner = std::mem::replace(&mut self.ctx.decorator, saved);
+        if let (Some(decorator), Some(inner)) = (&mut self.ctx.decorator, inner) {
+            decorator.converted = inner.converted;
+        }
+    }
+
+    /// `global x`: the variable is the one of the module.
+    pub(super) fn share_global(&mut self, name: &str) {
+        let Some(decorator) = &self.ctx.decorator else {
+            return;
+        };
+        if decorator.names.contains_key(name) {
+            return;
+        }
+        let belief = self.believed_name(name);
+        let known = Known::variable(belief.clone(), belief.is_some());
+        if let Some(decorator) = &mut self.ctx.decorator {
+            decorator.names.insert(name.to_string(), known);
+        }
+    }
+
+    /// Units of the attributes that the decorator finds in the source of a
+    /// class: see `attribute_loading` in the Python code.
+    pub(super) fn attribute_units(
+        &mut self,
+        body: &[Stmt],
+    ) -> (BTreeMap<String, Unit>, BTreeSet<String>) {
+        let mut declared = BTreeMap::new();
+        let mut values: BTreeMap<String, Vec<Option<Unit>>> = BTreeMap::new();
+        for stmt in body {
+            let (args, body) = match stmt {
+                Stmt::AnnAssign(assign) => {
+                    if let (Expr::Name(name), Some(unit)) =
+                        (assign.target.as_ref(), self.plain_unit(&assign.annotation))
+                    {
+                        declared.insert(name.id.to_string(), unit);
+                    }
+                    continue;
+                }
+                Stmt::FunctionDef(def) => (&def.args, &def.body),
+                Stmt::AsyncFunctionDef(def) => (&def.args, &def.body),
+                _ => continue,
+            };
+            let mut params = BTreeMap::new();
+            let args = args
+                .posonlyargs
+                .iter()
+                .chain(&args.args)
+                .chain(&args.kwonlyargs);
+            for arg in args {
+                if let Some(annotation) = &arg.def.annotation
+                    && let Some(unit) = self.plain_unit(annotation)
+                {
+                    params.insert(arg.def.arg.to_string(), unit);
+                }
+            }
+            for name in local_names(body) {
+                params.remove(&name);
+            }
+            let mut statements = Vec::new();
+            walk(body, &mut |stmt| statements.push(stmt));
+            for stmt in statements {
+                match stmt {
+                    Stmt::AnnAssign(assign) if is_self(&assign.target) => {
+                        if let (Expr::Attribute(target), Some(unit)) =
+                            (assign.target.as_ref(), self.plain_unit(&assign.annotation))
+                        {
+                            declared.insert(target.attr.to_string(), unit);
+                        }
+                    }
+                    Stmt::Assign(assign) => {
+                        for target in assign.targets.iter().filter(|target| is_self(target)) {
+                            let Expr::Attribute(target) = target else {
+                                continue;
+                            };
+                            let unit = match assign.value.as_ref() {
+                                Expr::Name(name) => params.get(name.id.as_str()).cloned(),
+                                _ => None,
+                            };
+                            values
+                                .entry(target.attr.to_string())
+                                .or_default()
+                                .push(unit);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let names = declared.keys().cloned().collect();
+        for (name, units) in values {
+            if let Some(Some(first)) = units.first() {
+                let same = |unit: &Option<Unit>| {
+                    unit.as_ref()
+                        .is_some_and(|unit| unit.symbol == first.symbol)
+                };
+                if units.iter().all(same) {
+                    declared.entry(name).or_insert_with(|| first.clone());
+                }
+            }
+        }
+        (declared, names)
+    }
+
+    fn plain_unit(&mut self, annotation: &Expr) -> Option<Unit> {
+        if !self.is_plain_unit(annotation) {
+            return None;
+        }
+        let ty = self.silently(|checker| checker.annotation(annotation));
+        Known::unit(&ty)
+    }
+}
+
+/// Is zero not really zero, as for degC?
+fn is_absolute(unit: &UnitDef) -> bool {
+    unit.offset != 0.0
+}
+
+/// `self.x`
+fn is_self(node: &Expr) -> bool {
+    match node {
+        Expr::Attribute(attribute) => {
+            matches!(attribute.value.as_ref(), Expr::Name(name) if name.id.as_str() == "self")
+        }
+        _ => false,
+    }
+}
+
+/// Visit the statements of a function, but not those of nested ones.
+fn walk<'a>(body: &'a [Stmt], visit: &mut dyn FnMut(&'a Stmt)) {
+    for stmt in body {
+        visit(stmt);
+        match stmt {
+            Stmt::If(stmt) => {
+                walk(&stmt.body, visit);
+                walk(&stmt.orelse, visit);
+            }
+            Stmt::For(stmt) => {
+                walk(&stmt.body, visit);
+                walk(&stmt.orelse, visit);
+            }
+            Stmt::AsyncFor(stmt) => {
+                walk(&stmt.body, visit);
+                walk(&stmt.orelse, visit);
+            }
+            Stmt::While(stmt) => {
+                walk(&stmt.body, visit);
+                walk(&stmt.orelse, visit);
+            }
+            Stmt::With(stmt) => walk(&stmt.body, visit),
+            Stmt::AsyncWith(stmt) => walk(&stmt.body, visit),
+            Stmt::Try(stmt) => {
+                walk(&stmt.body, visit);
+                for ast::ExceptHandler::ExceptHandler(handler) in &stmt.handlers {
+                    walk(&handler.body, visit);
+                }
+                walk(&stmt.orelse, visit);
+                walk(&stmt.finalbody, visit);
+            }
+            Stmt::TryStar(stmt) => {
+                walk(&stmt.body, visit);
+                for ast::ExceptHandler::ExceptHandler(handler) in &stmt.handlers {
+                    walk(&handler.body, visit);
+                }
+                walk(&stmt.orelse, visit);
+                walk(&stmt.finalbody, visit);
+            }
+            Stmt::Match(stmt) => stmt.cases.iter().for_each(|case| walk(&case.body, visit)),
+            _ => {}
+        }
+    }
+}
+
+/// Names in the target of an assignment.
+pub(super) fn target_names(target: &Expr, names: &mut Vec<String>) {
+    match target {
+        Expr::Name(name) => names.push(name.id.to_string()),
+        Expr::Tuple(tuple) => tuple.elts.iter().for_each(|elt| target_names(elt, names)),
+        Expr::List(list) => list.elts.iter().for_each(|elt| target_names(elt, names)),
+        Expr::Starred(starred) => target_names(&starred.value, names),
+        _ => {}
+    }
+}
+
+/// Variables which belong to a function.
+fn local_names(body: &[Stmt]) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut shared = Vec::new();
+    walk(body, &mut |stmt| {
+        let targets: Vec<&Expr> = match stmt {
+            Stmt::Assign(stmt) => stmt.targets.iter().collect(),
+            Stmt::AnnAssign(stmt) => vec![&stmt.target],
+            Stmt::AugAssign(stmt) => vec![&stmt.target],
+            Stmt::For(stmt) => vec![&stmt.target],
+            Stmt::AsyncFor(stmt) => vec![&stmt.target],
+            Stmt::With(stmt) => stmt
+                .items
+                .iter()
+                .filter_map(|i| i.optional_vars.as_deref())
+                .collect(),
+            Stmt::AsyncWith(stmt) => stmt
+                .items
+                .iter()
+                .filter_map(|i| i.optional_vars.as_deref())
+                .collect(),
+            Stmt::Global(stmt) => {
+                shared.extend(stmt.names.iter().map(|name| name.to_string()));
+                return;
+            }
+            Stmt::Nonlocal(stmt) => {
+                shared.extend(stmt.names.iter().map(|name| name.to_string()));
+                return;
+            }
+            _ => return,
+        };
+        for target in targets {
+            target_names(target, &mut names);
+        }
+    });
+    names.retain(|name| !shared.contains(name));
+    names
 }

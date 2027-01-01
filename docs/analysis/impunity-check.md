@@ -35,7 +35,9 @@ In a function decorated with `@impunity`, a difference between compatible units 
 - additions, subtractions, products and quotients,
 - arguments of functions which are decorated too, and defined earlier.
 
-It remains an error elsewhere, because the value would silently be in the wrong unit: comparisons, `-x`, functions which are not decorated, methods, `np.sin`, `np.maximum`, attributes, lists, tuples. The checker follows the units as the decorator infers them, and only trusts a conversion if the decorator is right about the unit of the value.
+It remains an error elsewhere, because the value would silently be in the wrong unit: comparisons, functions which are not decorated, methods, `np.sin`, `np.maximum`, attributes of other objects than `self`, lists, tuples. The checker follows the units as the decorator infers them, and only trusts a conversion if the decorator is right about the unit of the value.
+
+Both tools are compared on several hundred programs in `tests/test_checker.py`, so that a change in one of them cannot be forgotten in the other.
 
 Incompatible units (`m` and `s`) are always errors.
 
@@ -60,4 +62,3 @@ Incompatible units (`m` and `s`) are always errors.
 
 - Files which use the syntax of recent versions are reported as errors, because `rustpython-parser` does not support it: nested quotes in f-strings (3.12), template strings and `except A, B:` (3.14). See [parser-choice.md](parser-choice.md).
 - Columns of data frames and values of dictionaries with different units are unknown: annotate the variable which receives them.
-- Conversions made by the decorator in nested functions, comprehensions and lambdas are reported as errors, even if some of them work.

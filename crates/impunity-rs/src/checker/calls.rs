@@ -178,6 +178,7 @@ impl Checker {
                         ty,
                         kind: ParamKind::Regular,
                         converted: false,
+                        annotated: true,
                     })
                     .collect();
                 self.check_arguments(&name, &params, args);

@@ -52,21 +52,14 @@ impl Checker {
                 &def.body,
                 def.start().to_usize(),
             ),
-            Stmt::AsyncFunctionDef(def) => {
-                self.define_function(
-                    def.name.as_str(),
-                    &def.args,
-                    def.returns.as_deref(),
-                    &def.decorator_list,
-                    &def.body,
-                    def.start().to_usize(),
-                );
-                // not supported by the decorator
-                if let Some(function) = self.functions.last_mut() {
-                    function.decorated = false;
-                    function.registered = false;
-                }
-            }
+            Stmt::AsyncFunctionDef(def) => self.define_function(
+                def.name.as_str(),
+                &def.args,
+                def.returns.as_deref(),
+                &def.decorator_list,
+                &def.body,
+                def.start().to_usize(),
+            ),
             Stmt::ClassDef(def) => self.define_class(def),
             Stmt::TypeAlias(alias) => {
                 if let Expr::Name(name) = alias.name.as_ref() {
@@ -540,6 +533,7 @@ impl Checker {
     fn share_names(&mut self, names: &[ast::Identifier]) {
         for name in names {
             let name = name.as_str();
+            self.share_global(name);
             if let Some(var) = self.ctx.env.outer.get(name).cloned() {
                 self.ctx.env.locals.insert(name.to_string(), var);
             }
@@ -595,12 +589,16 @@ impl Checker {
         }
 
         let mut decorated = self.is_decorated(decorators);
+        // @impunity(ignore=True) excludes a method or a nested function
+        let excluded = decorators
+            .iter()
+            .any(|decorator| self.decorator(decorator) == Some(false));
+        let mut enclosing = None;
         if let Some(class) = class {
-            // @impunity(ignore=True) excludes a method
-            let excluded = decorators
-                .iter()
-                .any(|decorator| self.decorator(decorator) == Some(false));
             decorated |= self.classes[class].decorated && !excluded;
+        } else if !excluded && self.ctx.scope == Scope::Function {
+            enclosing = self.ctx.decorator.clone();
+            decorated |= enclosing.is_some();
         }
         let converted_return = returns.is_some_and(|returns| self.is_plain_unit(returns));
         let declared = returns
@@ -622,6 +620,7 @@ impl Checker {
             },
             body: Rc::new(body.to_vec()),
             start,
+            enclosing,
             decorated,
             registered: decorated && self.ctx.scope == Scope::Module,
             converted_return,
@@ -688,6 +687,7 @@ impl Checker {
             ty,
             kind,
             converted,
+            annotated: arg.annotation.is_some(),
         }
     }
 
@@ -711,6 +711,7 @@ impl Checker {
         }
 
         let decorated = self.is_decorated(&def.decorator_list);
+        let (units, declared_units) = self.attribute_units(&def.body);
         let id = self.classes.len();
         self.classes.push(Class {
             name: def.name.to_string(),
@@ -719,6 +720,8 @@ impl Checker {
             fields: Vec::new(),
             is_dataclass,
             initialized: false,
+            units,
+            declared_units,
             decorated,
         });
         self.ctx.env.set(def.name.as_str(), Ty::Class(id), false);

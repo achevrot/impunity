@@ -165,6 +165,7 @@ pub struct Param {
     pub kind: ParamKind,
     /// The decorator converts the values of this parameter.
     pub converted: bool,
+    pub annotated: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

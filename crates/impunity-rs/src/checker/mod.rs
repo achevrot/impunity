@@ -12,7 +12,7 @@ mod expressions;
 mod statements;
 mod types;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::{fs, io, thread};
@@ -152,6 +152,10 @@ struct Class {
     is_dataclass: bool,
     /// The attributes set in `__init__` are known.
     initialized: bool,
+    /// Units of the attributes according to the decorator,
+    units: BTreeMap<String, Rc<UnitDef>>,
+    /// and those which come from an annotation.
+    declared_units: BTreeSet<String>,
     /// With the decorator `@impunity`.
     decorated: bool,
 }
@@ -170,6 +174,8 @@ struct Function {
     body: Rc<Vec<Stmt>>,
     /// Position in the file.
     start: usize,
+    /// State of the decorator in the enclosing function.
+    enclosing: Option<Decorator>,
     /// The decorator `@impunity` converts units in the body,
     decorated: bool,
     /// in the arguments when the function is called,

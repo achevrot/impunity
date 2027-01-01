@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use rustpython_parser::ast::{self, CmpOp, Constant, Expr, Operator, UnaryOp};
 
+use super::decorator::target_names;
 use super::types::{Ty, merge};
 use super::{Checker, Place};
 use crate::units::{Rational, UnitDef};
@@ -258,22 +259,23 @@ impl Checker {
             Expr::GeneratorExp(comp) => self.comprehension(&comp.generators, &comp.elt),
             Expr::DictComp(comp) => {
                 let env = self.ctx.env.clone();
-                let decorator = self.ctx.decorator.take();
+                let decorator = self.ctx.decorator.clone();
                 self.generators(&comp.generators);
                 self.expr(&comp.key);
                 let value = self.expr(&comp.value);
-                self.ctx.decorator = decorator;
+                self.restore_names(decorator);
                 self.ctx.env = env;
                 Ty::Map(Box::new(value))
             }
             Expr::Lambda(lambda) => {
                 let env = self.ctx.env.clone();
+                let decorator = self.ctx.decorator.clone();
                 for param in self.parameters(&lambda.args) {
+                    self.hide_names(std::slice::from_ref(&param.name));
                     self.ctx.env.set(&param.name, param.ty, false);
                 }
-                let decorator = self.ctx.decorator.take();
                 self.expr(&lambda.body);
-                self.ctx.decorator = decorator;
+                self.restore_names(decorator);
                 self.ctx.env = env;
                 Ty::unknown("lambda")
             }
@@ -361,8 +363,16 @@ impl Checker {
     }
 
     fn generators(&mut self, generators: &[ast::Comprehension]) {
-        for generator in generators {
+        for (i, generator) in generators.iter().enumerate() {
             let element = self.expr(&generator.iter).element();
+            if i == 0 {
+                // the first iterable is evaluated outside
+                let mut names = Vec::new();
+                for generator in generators {
+                    target_names(&generator.target, &mut names);
+                }
+                self.hide_names(&names);
+            }
             // the targets are new variables
             self.forget(&generator.target);
             self.assign(&generator.target, &element, &generator.iter);
@@ -386,11 +396,10 @@ impl Checker {
 
     fn comprehension(&mut self, generators: &[ast::Comprehension], element: &Expr) -> Ty {
         let env = self.ctx.env.clone();
-        // the decorator knows nothing about these variables
-        let decorator = self.ctx.decorator.take();
+        let decorator = self.ctx.decorator.clone();
         self.generators(generators);
         let ty = self.expr(element);
-        self.ctx.decorator = decorator;
+        self.restore_names(decorator);
         self.ctx.env = env;
         Ty::Seq(Box::new(ty))
     }
@@ -566,6 +575,18 @@ impl Checker {
                     if super::same_unit(&delta, &b) {
                         return Ty::Quantity(a); // 20°C + 5 K
                     }
+                    if absolute(&b) && op == Operator::Sub {
+                        // 20°C - 50°F
+                        self.compare_units(&a, &b, node, Some(Place::Operand), "");
+                        return Ty::Quantity(delta);
+                    }
+                }
+                let is_delta = a.symbol.starts_with("delta_");
+                if absolute(&b) && is_delta && op == Operator::Add && a.compatible_with(&b) {
+                    if !super::same_unit(&a, &difference(&b)) {
+                        self.compare_units(&a, &b, node, Some(Place::Operand), "");
+                    }
+                    return Ty::Quantity(b); // 5 delta_degC + 20°C
                 }
                 // the modulo is not converted
                 let place = (op != Operator::Mod).then_some(Place::Operand);

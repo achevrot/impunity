@@ -230,10 +230,28 @@ fn the_decorator_converts() {
 }
 
 #[test]
+fn the_decorator_knows_the_attributes() {
+    let class = "from impunity import impunity\nclass A:\n    def __init__(self, k: m):\n        self.h: m = 1\n        self.k = k\n        self.n = len([k])\n    @impunity\n    def f(self, x: ft)";
+    warning(
+        &format!("{class} -> m:\n        return self.h + x"),
+        "by @impunity",
+    );
+    warning(
+        &format!("{class} -> m:\n        return self.k + x"),
+        "by @impunity",
+    );
+    warning(&format!("{class}:\n        self.h = x"), "by @impunity");
+    error(
+        &format!("{class}:\n        other = self\n        other.h = x"),
+        "not done by @impunity here",
+    );
+}
+
+#[test]
 fn the_decorator_does_not_convert_everywhere() {
     let deco = "from impunity import impunity\n@impunity\n";
     for body in [
-        "(x: ft) -> m:\n    return -x",
+        "(x: ft) -> 'm | None':\n    return -x",
         "(x: ft, z: m):\n    return x > z",
         "(x: ft, z: m):\n    return np.abs(z + x)",
         "(x: ft) -> tuple[m, m]:\n    return x, 1",
@@ -247,14 +265,6 @@ fn the_decorator_does_not_convert_everywhere() {
     error(
         &format!("{deco}def f(t: s) -> m:\n    return t"),
         "expected m got s",
-    );
-    // the decorator takes self.h for a number, and converts twice
-    let class = "class A:\n    def __init__(self):\n        self.h: m = 1\n";
-    let source =
-        format!("{class}    @impunity\n    def f(self, x: ft) -> m:\n        return self.h + x");
-    error(
-        &format!("from impunity import impunity\n{source}"),
-        "explicit conversion required",
     );
 }
 

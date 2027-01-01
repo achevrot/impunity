@@ -31,7 +31,7 @@ def converted(height: Foot, altitude: Meter, duration: Second) -> Meter:
 def not_converted(height: Foot, altitude: Meter) -> Meter:
     if height > altitude:  # impunity: error not done by @impunity here
         undecorated(height)  # impunity: error not done by @impunity here
-    return -height  # impunity: error not done by @impunity here
+    return max(altitude, height)  # impunity: error not done by @impunity here
 
 
 @impunity(rewrite=False)
