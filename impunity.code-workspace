@@ -1,43 +1,37 @@
 {
   "folders": [
     {
-      "path": "."
-    }
+      "path": ".",
+    },
   ],
   "settings": {
     // Linting + type checking
     "python.linting.pylintEnabled": false,
     "python.linting.flake8Enabled": false,
-    "python.linting.mypyEnabled": true,
     "python.linting.enabled": true,
     // Formatting
     "editor.formatOnSave": true,
     "python.formatting.provider": "black",
     // Testing
     "python.testing.unittestEnabled": true,
-    "python.testing.unittestArgs": [
-      "-s",
-      ".",
-      "-p",
-      "tests/test*.py"
-    ],
+    "python.testing.unittestArgs": ["-s", ".", "-p", "tests/test*.py"],
     "python.testing.pytestEnabled": false,
     // File list
     "files.exclude": {
       "dist/": true,
-      "build:": true
+      "build:": true,
     },
     "files.watcherExclude": {
       "**/.git/objects/**": true,
       "**/.git/subtree-cache/**": true,
-      "**/node_modules/*/**": true
-    }
+      "**/node_modules/*/**": true,
+    },
   },
   "extensions": {
     "recommendations": [
       "ms-python.python",
       "valentjn.vscode-ltex",
-      "charliermarsh.ruff"
-    ]
-  }
+      "charliermarsh.ruff",
+    ],
+  },
 }

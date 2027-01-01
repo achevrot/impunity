@@ -3,7 +3,7 @@
 ![tests](https://github.com/achevrot/impunity/actions/workflows/run-tests.yml/badge.svg)
 ![Code Coverage](https://img.shields.io/codecov/c/github/achevrot/impunity.svg)
 ![License](https://img.shields.io/pypi/l/impunity.svg)
-![Checked with mypy](https://img.shields.io/badge/mypy-checked-blue.svg)
+[![ty](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ty/main/assets/badge/v0.json)](https://github.com/astral-sh/ty)
 
 **impunity** is a Python library consisting of **a single decorator** function designed to ensure consistency of physical quantities. Compared to other libraries (pint, etc.), it has **a minimal overhead on performance** because physical units are only manipulated through static analysis and disappear at runtime.
 
@@ -21,39 +21,43 @@ In most situations, impunity will only perform minimal sanity checks on your cod
 pip install impunity
 ```
 
-For development purposes, clone the repository and use poetry:
+For development purposes, clone the repository and use [uv](https://docs.astral.sh/uv/):
 
 ```sh
 git clone --depth=1 https://github.com/achevrot/impunity
 cd impunity
-poetry install
+uv sync
 ```
 
 ## Usage
 
-Full documentation available at [website]()
+Full documentation available at [website](<>)
 
 - The most simple usage consists of using units placed as annotations: code is checked and rewritten if need be.
 
   ```python
+  import numpy as np
   from impunity import impunity
 
+  @impunity
   def speed(distance: "m", time: "s") -> "m/s":
       return distance / time
 
   @impunity
   def regular_conversion():
       altitudes: "ft" = np.arange(0, 1000, 100)
-      duration: "mn" = 100
+      duration: "min" = 100
       result = speed(altitudes, duration)
       print(result)  # results in m/s
 
-      result_imperial: "ft/mn" = speed(altitudes, duration)
-      print(result_imperial)  # results in ft/mn
+      result_imperial: "ft/min" = speed(altitudes, duration)
+      print(result_imperial)  # results in ft/min
 
   if __name__ == "__main__":
       regular_conversion()
   ```
+
+  Functions must be decorated for their signature to be taken into account: calls to functions without the decorator are not checked.
 
 - The check fails if units are inconsistent:
 
@@ -82,13 +86,15 @@ Full documentation available at [website]()
 
 ## Compatibility with type checkers
 
-Types can be used with the `Annotated` keyword, which carries
+Types can be used with the `Annotated` keyword, which carries the unit next to the type:
 
 ```python
-from typing import Annotation
-import numpy.types as npt
+from typing import Annotated
 
-feet_array = Annotated[npt.ndarray[np.float64], "ft"]
+import numpy as np
+import numpy.typing as npt
+
+feet_array = Annotated[npt.NDArray[np.float64], "ft"]
 altitudes: feet_array = np.arange(0, 1000, 100)
 ```
 
@@ -101,7 +107,7 @@ Tests are supported by the unittest package.
 Because AST manipulation can be tricky, continuous integration is ensured by Github Actions for:
 
 - Linux, MacOS and Windows;
-- all versions of Python since 3.8
+- all versions of Python since 3.12
 
 ## Why impunity?
 
