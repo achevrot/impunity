@@ -473,6 +473,36 @@ class Regressions(unittest.TestCase):
         self.assertAlmostEqual(Ignored().decorated(1000), 305.8)
         self.assertAlmostEqual(Ignored().feet, 1 / 0.3048)
 
+    def test_list_warnings(self) -> None:
+        with self.assertLogs("impunity.visitor", level="WARNING") as cm:
+
+            @impunity
+            def f(x: meter) -> Any:
+                a1: Annotated[list[float], "m"]  # noqa: F842
+                a2: Annotated[list[float], "m"] = []
+                a3: meter = []
+                a4 = [x]
+                a5: Annotated[list[float], "m"] = [x]
+                return a2, a3, a4, a5
+
+        first = f.__code__.co_firstlineno
+        lines = [
+            int(line.split(" (in f)")[0].split(":")[-1]) for line in cm.output
+        ]
+        self.assertEqual(lines, [first + i for i in range(2, 7)])
+        self.assertEqual(f(1), ([], [], [1], [1]))
+
+        with self.assertNoLogs("impunity.visitor", level="WARNING"):
+
+            @impunity
+            def g() -> Any:
+                a = []
+                b: list[float] = []
+                a = []
+                return a, b
+
+        self.assertEqual(g(), ([], []))
+
 
 if __name__ == "__main__":
     unittest.main()

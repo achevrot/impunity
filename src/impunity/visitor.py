@@ -677,6 +677,30 @@ class Visitor(ast.NodeTransformer):
                 + f"The unit of self.{node.attr} is unknown, assumed in {unit}"
             )
 
+    def warn_list(self, node: ast.AST) -> None:
+        if not self.ignore_warnings:
+            _log.warning(
+                self.fun_header(node)
+                + "lists are not supported by impunity "
+                + "(but numpy arrays are)"
+            )
+
+    def is_list_annotation(self, node: ast.expr) -> bool:
+        """Is it a list of values with a unit, e.g. Annotated[list, "m"]?"""
+        if not isinstance(node, ast.Subscript):
+            return False
+        if not self.is_annotated_type(node.value):
+            return False
+        if not isinstance(node.slice, ast.Tuple):
+            return False
+        kind = node.slice.elts[0]
+        if isinstance(kind, ast.Subscript):
+            kind = kind.value
+        name = kind.attr if isinstance(kind, ast.Attribute) else ""
+        if isinstance(kind, ast.Name):
+            name = kind.id
+        return name in ("list", "List")
+
     def visit_ClassDef(self, node: ast.ClassDef) -> ast.ClassDef:
         """Method called by the visitor if the visited node is
         a class defintion. Is can be the root node in impunity
@@ -808,12 +832,8 @@ class Visitor(ast.NodeTransformer):
                     [elem.unit for elem in elems],  # type: ignore
                 )
         elif isinstance(node, ast.List):
-            if not self.ignore_warnings:
-                _log.warning(
-                    self.fun_header(node)
-                    + "lists are not supported by impunity "
-                    + "(but numpy arrays are)"
-                )
+            if node.elts:  # nothing to convert in an empty list
+                self.warn_list(node)
             node = cast(ast.List, self.generic_visit(node))
             return QuantityNode(node, "dimensionless")
 
@@ -1259,6 +1279,14 @@ class Visitor(ast.NodeTransformer):
             node (ast.AnnAssign): input node
 
         """
+
+        is_list = isinstance(node.value, ast.List)
+        if not is_list or not node.value.elts:
+            # the other lists have their own warning
+            if self.get_annotation_unit(node.annotation) is not None and (
+                is_list or self.is_list_annotation(node.annotation)
+            ):
+                self.warn_list(node)
 
         value = self.get_node_unit(node.value)
 
