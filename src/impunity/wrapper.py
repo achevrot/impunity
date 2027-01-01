@@ -21,7 +21,7 @@ from typing import (
 
 import astor
 
-from .visitor import Visitor
+from .visitor import Visitor, plain_functions
 
 # P = ParamSpec("P")
 # T = TypeVar("T")
@@ -54,24 +54,6 @@ def parse_source(fun: Callable[..., Any]) -> ast.Module:
     else:
         tree = ast.parse(source)
     return ast.increment_lineno(tree, max(start, 1) - 1)
-
-
-def plain_functions(fun: Any) -> list[types.FunctionType]:
-    """List the functions defined in the source of a function or a class."""
-    if not isinstance(fun, type):
-        # look for the function defined in the source behind other decorators
-        candidates = [inspect.unwrap(fun)]
-    else:
-        candidates = []
-        for attr in vars(fun).values():
-            if isinstance(attr, property):
-                accessors = (attr.fget, attr.fset, attr.fdel)
-                candidates.extend(f for f in accessors if f is not None)
-            elif isinstance(attr, (staticmethod, classmethod)):
-                candidates.append(inspect.unwrap(attr.__func__))
-            elif callable(attr) and not isinstance(attr, type):
-                candidates.append(inspect.unwrap(attr))
-    return [f for f in candidates if isinstance(f, types.FunctionType)]
 
 
 def iter_code(code: types.CodeType) -> Iterator[types.CodeType]:
