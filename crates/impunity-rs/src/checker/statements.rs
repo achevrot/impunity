@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use rustpython_parser::ast::{self, Constant, Expr, Ranged, Stmt};
 
+use super::decorator::target_names;
 use super::types::{Env, FunctionKind, Names, Param, ParamKind, Ty, Var, merge};
 use super::{Checker, Class, Context, Function, Scope};
 
@@ -87,6 +88,7 @@ impl Checker {
                         self.decorate_target(target, known, &assign.value);
                     }
                     self.assign(target, &ty, &assign.value);
+                    self.replace_imported(target);
                     if let Some(known) = &known {
                         self.decorate_assigned(target, known, &assign.value);
                     }
@@ -429,6 +431,9 @@ impl Checker {
             let annotated = &mut self.modules[self.ctx.module].annotated;
             let position = assign.start().to_usize();
             annotated.insert(name.id.to_string(), (position, unit.clone()));
+            self.modules[self.ctx.module]
+                .imported
+                .remove(name.id.as_str());
         }
         self.declare(&assign.target, belief, None);
         match assign.target.as_ref() {
@@ -833,9 +838,14 @@ impl Checker {
         let level = import.level.map_or(0, |level| level.to_usize());
         let name = import.module.as_ref().map_or("", |name| name.as_str());
         let module = self.find_module(level, name);
+        let position = import.start().to_usize();
         for alias in &import.names {
             if alias.name.as_str() == "*" {
                 if let Ty::Module(id) = module {
+                    let names: Vec<String> = self.modules[id].annotated.keys().cloned().collect();
+                    for name in names.iter().filter(|name| !name.starts_with('_')) {
+                        self.import_unit(id, name, name, position);
+                    }
                     for (name, var) in self.modules[id].globals.clone().iter() {
                         if !name.starts_with('_') {
                             self.ctx.env.locals.insert(name.clone(), var.clone());
@@ -855,6 +865,41 @@ impl Checker {
                 declared: false,
             });
             self.ctx.env.locals.insert(bound.to_string(), var);
+            if let Ty::Module(id) = module {
+                self.import_unit(id, alias.name.as_str(), bound.as_str(), position);
+            }
+        }
+    }
+
+    /// The decorator knows the unit of `from module import name`, but only at
+    /// the top level of a module.
+    fn import_unit(&mut self, from: usize, name: &str, bound: &str, position: usize) {
+        if self.ctx.scope != Scope::Module {
+            return;
+        }
+        let Some((_, unit)) = self.modules[from].annotated.get(name).cloned() else {
+            return;
+        };
+        let module = &mut self.modules[self.ctx.module];
+        // its own annotations come first
+        if !module.annotated.contains_key(bound) || module.imported.contains(bound) {
+            module.annotated.insert(bound.to_string(), (position, unit));
+            module.imported.insert(bound.to_string());
+        }
+    }
+
+    /// `name = value` after `from module import name`
+    fn replace_imported(&mut self, target: &Expr) {
+        if self.ctx.scope != Scope::Module {
+            return;
+        }
+        let mut names = Vec::new();
+        target_names(target, &mut names);
+        let module = &mut self.modules[self.ctx.module];
+        for name in names {
+            if module.imported.remove(&name) {
+                module.annotated.remove(&name);
+            }
         }
     }
 

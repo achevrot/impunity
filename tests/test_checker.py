@@ -36,6 +36,8 @@ from typing import Annotated, Any, Optional
 import numpy as np
 
 from impunity import impunity
+from impunity_constants import FEET, OTHER, REPLACED
+from impunity_constants import FEET as RENAMED
 
 m = Annotated[Any, "m"]
 ft = Annotated[Any, "ft"]
@@ -48,6 +50,7 @@ degF = Annotated[Any, "degF"]
 delta = Annotated[Any, "delta_degC"]
 ratio = Annotated[Any, "dimensionless"]
 GLOBAL: m = 1
+REPLACED = OTHER
 
 
 @impunity
@@ -69,6 +72,15 @@ class A:
 
 
 @impunity
+"""
+
+# The module impunity_constants, next to each program
+CONSTANTS = """\
+from typing import Annotated, Any
+
+FEET: Annotated[Any, "ft"] = 10.5
+OTHER: Annotated[Any, "ft"] = 20.5
+REPLACED: Annotated[Any, "ft"] = 30.5
 """
 
 FT = 0.3048
@@ -96,6 +108,8 @@ CONVERTED: list[tuple[str, Any]] = [
         "def f(x: ft):\n    for i in range(1):\n        y: m = x\n    return y",
         FT,
     ),
+    ("def f(x: m) -> m:\n    return x + FEET", 1 + 10.5 * FT),
+    ("def f(x: m):\n    y: m = RENAMED\n    return y", 10.5 * FT),
     # scopes
     ("def f(x: ft):\n    def n() -> m:\n        return x\n    return n()", FT),
     ("def f(x: ft):\n    y = [x for x in (1, 2)]\n    return g(x)", FT),
@@ -109,6 +123,11 @@ CONVERTED: list[tuple[str, Any]] = [
     ("def f(self, x: ft):\n    self.h = x\n    return self.h", FT),
     ("def f(self, x: ft):\n    self.h: m = x\n    return self.h", FT),
     ("def f(self, x: ft):\n    self.h += x\n    return self.h", 1 + FT),
+    (
+        "@impunity(ignore_methods=True)\nclass B:\n    @impunity\n"
+        "    def f(self, x: ft) -> m:\n        return x",
+        FT,
+    ),
     # temperatures
     ("def f(a: degC) -> K:\n    return a", 274.15),
     ("def f(a: degC, b: degC) -> K:\n    return a - b", 0),
@@ -121,6 +140,12 @@ CONVERTED: list[tuple[str, Any]] = [
 
 # Silent mistakes of the decorator
 REPORTED = [
+    "def f(x: m) -> m:\n    return REPLACED",
+    "def f(x: m) -> m:\n"
+    "    from impunity_constants import OTHER as y\n    return y",
+    "def f(x: ft):\n    a = [x]\n    y: m = 0\n    y, *_ = a\n    return y",
+    "@impunity(ignore_methods=True)\nclass B:\n"
+    "    def f(self, x: ft) -> m:\n        return x",
     "def f(x: ft) -> tuple[m, m]:\n    return x, x",
     "def f(x: ft) -> Optional[m]:\n    return x",
     "def f(x: ft):\n    return undecorated(x)",
@@ -178,6 +203,8 @@ UNITS = [
 
 def write(source: str) -> str:
     """Complete source code of a program"""
+    if "class B:" in source:
+        return HEADER.removesuffix("@impunity\n") + source + "\n\n\nf = B().f\n"
     if not source.startswith("def f(self"):
         return HEADER + source + "\n"
     header, _ = HEADER.rsplit("@impunity\n", 1)
@@ -196,6 +223,8 @@ def run(source: str, *args: float) -> Any:
         name = f"program_{os.path.basename(folder)}"
         path = Path(folder) / f"{name}.py"
         path.write_text(write(source), encoding="utf-8")
+        constants = Path(folder) / "impunity_constants.py"
+        constants.write_text(CONSTANTS, encoding="utf-8")
         sys.path.insert(0, folder)
         try:
             names = vars(__import__(name))
@@ -208,6 +237,8 @@ def run(source: str, *args: float) -> Any:
 def check(sources: list[str]) -> list[list[str]]:
     """Errors and values with an unknown unit in each program"""
     with tempfile.TemporaryDirectory() as folder:
+        constants = Path(folder) / "impunity_constants.py"
+        constants.write_text(CONSTANTS, encoding="utf-8")
         for i, source in enumerate(sources):
             path = Path(folder) / f"{i}.py"
             path.write_text(write(source), encoding="utf-8")

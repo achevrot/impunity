@@ -141,6 +141,8 @@ struct Module {
     globals: Rc<Names>,
     /// Variables with a unit, and the position of their annotation.
     annotated: BTreeMap<String, (usize, Rc<UnitDef>)>,
+    /// Those which come from another module.
+    imported: BTreeSet<String>,
 }
 
 struct Class {
@@ -302,6 +304,7 @@ impl Checker {
             source: source.into(),
             globals: Rc::default(),
             annotated: BTreeMap::new(),
+            imported: BTreeSet::new(),
         });
         self.loaded.insert(key, Some(module));
         // The second pass knows the names defined later in the file
