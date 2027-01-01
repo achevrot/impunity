@@ -424,6 +424,34 @@ class Regressions(unittest.TestCase):
         self.assertAlmostEqual(asyncio.run(f(1000)), 304.8)
         self.assertAlmostEqual(asyncio.run(A().f(1000)), 304.8)
 
+    def test_variables_of_comprehensions(self) -> None:
+        @impunity
+        def f(h: foot) -> meter:
+            _ = [h for h in (1, 2)]
+            return h
+
+        @impunity
+        def g(h: foot) -> Any:
+            return [identity(h) for h, _ in ((1, 2),)]
+
+        @impunity
+        def k(h: foot) -> Any:
+            return {1: identity(h) for _ in (1, 2)}[1]
+
+        @impunity
+        def n(h: foot) -> Any:
+            return (lambda h: identity(h))(1)
+
+        @impunity
+        def first(h: foot) -> Any:
+            return [h for h in (identity(h), 0)]
+
+        self.assertAlmostEqual(f(1000), 304.8)
+        self.assertAlmostEqual(first(1000)[0], 304.8)
+        self.assertEqual(g(1000), [1])
+        self.assertAlmostEqual(k(1000), 304.8)
+        self.assertEqual(n(1000), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

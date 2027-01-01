@@ -1234,35 +1234,36 @@ class Visitor(ast.NodeTransformer):
         self.generic_visit(node)
         return node
 
-    def visit_ListComp(self, node: ast.ListComp) -> ast.ListComp:
-        """Method called by the visitor if the visited node is a List
-        Comprehension node.
-        Checks the units in the node and returns it eventually modified.
-
-        Args:
-            node (ast.ListComp): input node
-
-        """
-
-        # Calling the comprehension before the generic
-        # visit to get indices into self.vars
-        self.visit_comprehension(node.generators[0])
+    def visit_scope(self, node: ast.AST) -> ast.AST:
+        """Comprehensions and lambdas have their own variables, and hide
+        those of the function with the same name."""
+        outer = self.vars
+        if not isinstance(node, ast.Lambda):
+            # evaluated outside of the comprehension
+            first = node.generators[0]  # type: ignore
+            first.iter = self.visit(first.iter)
+        self.vars = VarDict(outer)
+        if isinstance(node, ast.Lambda):
+            names = [arg for arg in ast.walk(node.args)]
+            targets = [arg.arg for arg in names if isinstance(arg, ast.arg)]
+        else:
+            targets = [
+                name.id
+                for generator in node.generators  # type: ignore
+                for name in ast.walk(generator.target)
+                if isinstance(name, ast.Name)
+            ]
+        for name in targets:
+            self.vars[name] = None
         self.generic_visit(node)
+        self.vars = outer
         return node
 
-    def visit_comprehension(self, node: ast.comprehension) -> ast.comprehension:
-        """Method called by the visitor if the visited node is a
-        Comprehension node.
-        Checks the units in the node and returns it eventually modified.
-
-        Args:
-            node (ast.comprehension): input node
-
-        """
-
-        if isinstance(node.target, ast.Name):
-            self.vars[node.target.id] = None
-        return node
+    visit_ListComp = visit_scope
+    visit_SetComp = visit_scope
+    visit_DictComp = visit_scope
+    visit_GeneratorExp = visit_scope
+    visit_Lambda = visit_scope
 
     def visit_Assign(self, node: ast.Assign) -> ast.Assign:
         """Method called by the visitor if the visited node is an
