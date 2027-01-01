@@ -27,7 +27,7 @@ crates/impunity-rs/
   src/lib.rs              # public crate surface
   src/units.rs            # unit algebra and Pint-compatible registry/parser
   src/diagnostics.rs      # shared diagnostic types
-  src/checker.rs          # Python parser frontend + prototype analyzer
+  src/checker/            # analyzer built on the Python parser
   src/bin/impunity.rs     # CLI executable
 
 examples/python/          # Python programs used as fixtures
@@ -62,7 +62,7 @@ docs/analysis/
 - [x] Extract `typing.Annotated[..., "unit"]` in common forms.
 - [x] Extract legacy string annotations such as `x: "m"`.
 - [x] Preserve source spans/line numbers for diagnostics.
-- [ ] Resolve imported type aliases across modules.
+- [x] Resolve imported type aliases across modules.
 - [ ] Build a small internal IR instead of analyzing raw parser nodes everywhere.
 - [ ] Spike Ruff parser frontend and compare against `rustpython-parser`; see `docs/analysis/parser-choice.md`.
 
@@ -79,22 +79,21 @@ docs/analysis/
 - [x] Implement call checking for known local functions.
 - [x] Implement expression inference for names, constants, binary arithmetic, calls, comparisons, boolean expressions, attributes, subscripts and simple conditionals.
 - [x] Implement conservative branch merging for simple `if` statements.
-- [ ] Implement loop fixed-point or stronger conservative loop analysis.
-- [ ] Implement full class and attribute analysis.
-- [ ] Implement container element shape tracking for lists/dicts/tuples.
-- [x] Emit `unsupported AST` diagnostics for unimplemented syntax nodes.
+- [x] Implement loop fixed-point or stronger conservative loop analysis.
+- [x] Implement full class and attribute analysis.
+- [x] Implement container element shape tracking for lists/dicts/tuples.
+- [x] Visit all the syntax nodes, and report the values with an unknown unit.
 
 ### Phase 4: CLI
 
 - [x] Add `impunity` binary.
 - [x] Accept files/directories.
-- [x] Emit diagnostics with `tracing`.
-- [x] Check all `examples/python` fixture markers with `--fixtures`.
+- [x] Compare the diagnostics with the comments in `examples/python` in the tests.
 - [x] Add initial parser-backed Python AST analysis with `rustpython-parser`.
-- [ ] Replace remaining fixture-marker expectations with real Python AST analysis.
-- [ ] Print human-readable diagnostics independent from tracing formatting.
+- [x] Replace fixture-marker expectations with real Python AST analysis.
+- [x] Print human-readable diagnostics independent from tracing formatting.
 - [ ] Add JSON diagnostics for editor/CI integrations.
-- [ ] Add strict mode by default.
+- [x] Add a strict mode.
 - [ ] Add compatibility mode for current Python impunity behavior.
 
 ### Phase 5: plugin/integration layer
@@ -158,5 +157,4 @@ We should not blindly clone all of Pint before the analyzer is useful. Instead, 
 
 - `cargo test` passes.
 - A CLI can analyze at least the fixture programs in `examples/python`.
-- Every supported and unsupported AST node is documented in `python-ast-support.md`.
-- Unsupported syntax results in a diagnostic, not silent success.
+- Values which are not verified result in a diagnostic, not silent success.
