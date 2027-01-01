@@ -1,7 +1,7 @@
 # No `from __future__ import annotations` here: string annotations must be
 # understood as units even when they are not stringified a second time.
 import unittest
-from typing import Any
+from typing import Any, Optional
 
 from typing_extensions import Annotated
 
@@ -142,6 +142,23 @@ class Regressions(unittest.TestCase):
             @impunity
             def g(t: second) -> Annotated[Any, "Hz"]:
                 return 1 / t
+
+    def test_other_generic_annotations(self) -> None:
+        @impunity
+        def f(x: list[foot], y: Optional[foot] = None) -> list[foot]:
+            z: dict[str, "m"] = {}  # type: ignore  # noqa: F821
+            z["a"] = x[0]
+            return x
+
+        self.assertEqual(f([1]), [1])
+
+    def test_string_annotation_without_unit(self) -> None:
+        @impunity
+        def f(h: foot) -> Any:
+            x: "np.ndarray" = h  # type: ignore  # noqa: F821
+            return x
+
+        self.assertEqual(f(1), 1)
 
 
 if __name__ == "__main__":

@@ -149,7 +149,12 @@ class Visitor(ast.NodeTransformer):
         unit = None
 
         if isinstance(node, ast.Constant):
-            unit = node.value
+            if isinstance(node.value, str):
+                value = self.evaluate_annotation(node.value, self.fun_globals)
+                if is_annotated(value):
+                    unit = value.__metadata__[0]
+                elif isinstance(value, str) and self.is_unit(value):
+                    unit = value
 
         elif isinstance(node, ast.Attribute):
             res = split_attribute(node)
@@ -162,11 +167,13 @@ class Visitor(ast.NodeTransformer):
                     unit = handle
 
         elif isinstance(node, ast.Subscript):
-            # ast.Index is gone since Python 3.9: the slice is the Tuple
-            if isinstance(node.slice, ast.Tuple):
+            # Annotated[float, "m"], but not list[...] or Optional[...]
+            if self.is_annotated_type(node.value) and isinstance(
+                node.slice, ast.Tuple
+            ):
                 unit_node = node.slice.elts[1]
-            if isinstance(unit_node, ast.Constant):
-                unit = unit_node.value
+                if isinstance(unit_node, ast.Constant):
+                    unit = unit_node.value
 
         # case where node's parent is an AnnAssign
         elif isinstance(node, ast.Name):
@@ -177,6 +184,17 @@ class Visitor(ast.NodeTransformer):
                 unit = self.get_node_unit(node).unit
 
         return unit  # type: ignore
+
+    def is_annotated_type(self, node: ast.expr) -> bool:
+        """Is it typing.Annotated, possibly imported with another name?"""
+        if isinstance(node, ast.Attribute):
+            return node.attr == "Annotated"
+        if isinstance(node, ast.Name):
+            return (
+                node.id == "Annotated"
+                or self.fun_globals.get(node.id, None) is Annotated
+            )
+        return False
 
     def visit(self, root: ast.AST) -> ast.AST:  # ty: ignore[lost-keyword-for-regular-parameter]
         """
@@ -383,22 +401,28 @@ class Visitor(ast.NodeTransformer):
         if not annotations:
             return None
         return {
-            k: self.evaluate_annotation(v, fun) if isinstance(v, str) else v
+            k: self.evaluate_annotation(v, cast(Any, fun).__globals__)
+            if isinstance(v, str)
+            else v
             for k, v in annotations.items()
         }
 
-    def evaluate_annotation(self, annotation: str, fun: Any) -> Any:
+    def evaluate_annotation(
+        self, annotation: str, names: Dict[str, Any]
+    ) -> Any:
         """Evaluate a string annotation: it is either the source code of the
         annotation (from __future__ import annotations) or directly a unit.
 
         Returns None if the annotation is neither.
         """
         try:
-            value = eval(annotation, fun.__globals__)
+            value = eval(annotation, names)
         except Exception:
             value = None
-        if is_annotated(value) or isinstance(value, (str, type)):
+        if is_annotated(value) or isinstance(value, str):
             return value
+        if isinstance(value, type) and not self.is_unit(annotation):
+            return value  # a class, but not the unit "m" if there is a class m
         if hasattr(value, "__args__"):  # Tuple[...]
             return value
         return annotation if self.is_unit(annotation) else None
