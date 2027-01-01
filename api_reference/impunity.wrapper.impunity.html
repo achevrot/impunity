@@ -47,6 +47,13 @@
               <ul>
 <li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Getting started</a></li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../user_guide/decorator_guide.html">Impunity Decorator Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user_guide/examples.html">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user_guide/decorator_options.html">Decorator Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../unit_guideline.html">Unit Guideline</a></li>
+</ul>
 <p class="caption" role="heading"><span class="caption-text">API</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
@@ -143,6 +150,26 @@ function is check thanks to the <cite>&#64;impunity</cite> decorator of the clas
 On the other hand, <cite>&#64;impunity(ignore=True)</cite> ensures that the
 <cite>function_to_ignore</cite> is excluded from unit coherence checking,
 allowing you to selectively ignore specific functions or methods.</p>
+<ul class="simple">
+<li><p><strong>ignore_methods</strong> : bool</p></li>
+</ul>
+<p>When a class is decorated with <cite>ignore_methods=True</cite>, only its attributes
+are checked. The methods are left as they are, except those which have
+their own decorator.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">impunity</span><span class="w"> </span><span class="kn">import</span> <span class="n">impunity</span>
+
+<span class="nd">@impunity</span><span class="p">(</span><span class="n">ignore_methods</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyClass</span><span class="p">:</span>
+    <span class="n">distance</span><span class="p">:</span> <span class="s2">"meters"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">ignored</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">distance</span><span class="p">:</span> <span class="s2">"feet"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"meters"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">distance</span>
+
+    <span class="nd">@impunity</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">checked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">distance</span><span class="p">:</span> <span class="s2">"feet"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"meters"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">distance</span>
+</pre></div>
+</div>
 <ul class="simple">
 <li><p><strong>rewrite</strong> : Union[bool, str]</p></li>
 </ul>

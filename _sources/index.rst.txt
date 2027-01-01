@@ -75,6 +75,15 @@ No additional runtime overhead
 
 
 .. toctree::
+   :caption: User guide
+   :hidden:
+
+   user_guide/decorator_guide
+   user_guide/examples
+   user_guide/decorator_options
+   unit_guideline
+
+.. toctree::
    :caption: API
    :hidden:
 

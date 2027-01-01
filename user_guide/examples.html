@@ -1,0 +1,472 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Examples &mdash; Impunity 0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2709fde1"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Decorator Parameters" href="decorator_options.html" />
+    <link rel="prev" title="Impunity Decorator Guide" href="decorator_guide.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Impunity
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="decorator_guide.html">Impunity Decorator Guide</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#basic-conversions">Basic conversions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#products-and-quotients">Products and quotients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#incompatible-units">Incompatible units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#variables-from-other-modules">Variables from other modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#classes-and-attributes">Classes and attributes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lists-and-arrays">Lists and arrays</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#temperatures">Temperatures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#nested-functions-and-comprehensions">Nested functions and comprehensions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#asynchronous-functions">Asynchronous functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#what-is-not-converted">What is not converted</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="decorator_options.html">Decorator Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../unit_guideline.html">Unit Guideline</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api.html">API reference</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Annotations</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../string_annotation.html">String Annotations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../annotated.html">The Annotated object</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Advanced Topic</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../how.html">How Does It Work ?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../perf_improvement.html">Performance Analysis</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../contribute.html">Contribute to impunity</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Impunity</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Examples</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/user_guide/examples.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="examples">
+<h1>Examples<a class="headerlink" href="#examples" title="Link to this heading"></a></h1>
+<p>Each example shows the result of the code. They are all executed in the tests
+of <strong>Impunity</strong>: what you read is what you get.</p>
+<p>They share these definitions:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">impunity</span><span class="w"> </span><span class="kn">import</span> <span class="n">impunity</span>
+
+<span class="n">m</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">]</span>
+<span class="n">ft</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"ft"</span><span class="p">]</span>
+<span class="n">s</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"s"</span><span class="p">]</span>
+<span class="n">K</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"K"</span><span class="p">]</span>
+<span class="n">degC</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">]</span>
+</pre></div>
+</div>
+<nav class="contents local" id="contents">
+<ul class="simple">
+<li><p><a class="reference internal" href="#basic-conversions" id="id2">Basic conversions</a></p></li>
+<li><p><a class="reference internal" href="#products-and-quotients" id="id3">Products and quotients</a></p></li>
+<li><p><a class="reference internal" href="#incompatible-units" id="id4">Incompatible units</a></p></li>
+<li><p><a class="reference internal" href="#variables-from-other-modules" id="id5">Variables from other modules</a></p></li>
+<li><p><a class="reference internal" href="#classes-and-attributes" id="id6">Classes and attributes</a></p></li>
+<li><p><a class="reference internal" href="#lists-and-arrays" id="id7">Lists and arrays</a></p></li>
+<li><p><a class="reference internal" href="#temperatures" id="id8">Temperatures</a></p></li>
+<li><p><a class="reference internal" href="#nested-functions-and-comprehensions" id="id9">Nested functions and comprehensions</a></p></li>
+<li><p><a class="reference internal" href="#asynchronous-functions" id="id10">Asynchronous functions</a></p></li>
+<li><p><a class="reference internal" href="#what-is-not-converted" id="id11">What is not converted</a></p></li>
+</ul>
+</nav>
+<section id="basic-conversions">
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">Basic conversions</a><a class="headerlink" href="#basic-conversions" title="Link to this heading"></a></h2>
+<p>Values are converted when they are assigned, returned, added, or given to
+another decorated function.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">assigned</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="n">altitude</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="n">height</span>
+    <span class="k">return</span> <span class="n">altitude</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">returned</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">height</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">added</span><span class="p">(</span><span class="n">altitude</span><span class="p">:</span> <span class="n">m</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">altitude</span> <span class="o">+</span> <span class="n">height</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">called</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">returned</span><span class="p">(</span><span class="n">added</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">height</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">assigned</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>  <span class="c1"># 0.3048</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">returned</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>  <span class="c1"># 0.3048</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">added</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>  <span class="c1"># 1.3048</span>
+</pre></div>
+</div>
+<p>A function without the decorator is not converted, and is not checked when it is
+called.</p>
+<p>In the last function, the result of <code class="docutils literal notranslate"><span class="pre">added</span></code> is in meters, but <code class="docutils literal notranslate"><span class="pre">returned</span></code>
+expects feet:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">called</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>  <span class="c1"># 1.3048</span>
+</pre></div>
+</div>
+</section>
+<section id="products-and-quotients">
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">Products and quotients</a><a class="headerlink" href="#products-and-quotients" title="Link to this heading"></a></h2>
+<p>The unit of the result is computed, then converted if needed.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="n">m</span><span class="p">,</span> <span class="n">duration</span><span class="p">:</span> <span class="n">s</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"km/h"</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="n">distance</span> <span class="o">/</span> <span class="n">duration</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">area</span><span class="p">(</span><span class="n">width</span><span class="p">:</span> <span class="n">m</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="n">width</span> <span class="o">*</span> <span class="n">length</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">speed</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>  <span class="c1"># 36</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">area</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>  <span class="c1"># 0.3048</span>
+</pre></div>
+</div>
+</section>
+<section id="incompatible-units">
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">Incompatible units</a><a class="headerlink" href="#incompatible-units" title="Link to this heading"></a></h2>
+<p>There is no way to convert meters to seconds. A warning is logged when the
+function is defined, and the value is left as it is.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">wrong</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">s</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">distance</span>
+
+<span class="c1"># Warning: Expected unit s but received incompatible unit m.</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">wrong</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>  <span class="c1"># 1</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">ignore_warnings=True</span></code> to hide the warnings of a function:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span><span class="p">(</span><span class="n">ignore_warnings</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">silent</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">s</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">distance</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">silent</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>  <span class="c1"># 1</span>
+</pre></div>
+</div>
+</section>
+<section id="variables-from-other-modules">
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Variables from other modules</a><a class="headerlink" href="#variables-from-other-modules" title="Link to this heading"></a></h2>
+<p>Suppose that a module contains variables with a unit:</p>
+<div class="literal-block-wrapper docutils container" id="id1">
+<div class="code-block-caption"><span class="caption-text">constants.py</span><a class="headerlink" href="#id1" title="Link to this code"></a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Any</span>
+
+<span class="n">HEIGHT</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"ft"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1000</span>
+<span class="n">THERMAL_VOLTAGE</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"V"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.025</span>
+</pre></div>
+</div>
+</div>
+<p>Their units are known in the modules which import them, in any of these ways:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">constants</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">HEIGHT</span><span class="p">,</span> <span class="n">THERMAL_VOLTAGE</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">HEIGHT</span> <span class="k">as</span> <span class="n">RENAMED</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">heights</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="n">first</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="n">constants</span><span class="o">.</span><span class="n">HEIGHT</span>
+    <span class="n">second</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="n">HEIGHT</span>
+    <span class="n">third</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="n">RENAMED</span>
+    <span class="k">return</span> <span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">,</span> <span class="n">third</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">diffusion</span><span class="p">(</span>
+    <span class="n">mobility</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"m^2/V/s"</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"m^2/s"</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="n">mobility</span> <span class="o">*</span> <span class="n">THERMAL_VOLTAGE</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">heights</span><span class="p">())</span>  <span class="c1"># (304.8, 304.8, 304.8)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">diffusion</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>  <span class="c1"># 0.05</span>
+</pre></div>
+</div>
+<p>The import must be at the top level of the module. Inside a function, the unit
+is not found and <strong>nothing is converted</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">local_import</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">HEIGHT</span> <span class="k">as</span> <span class="n">local</span>
+
+    <span class="n">altitude</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="n">local</span>
+    <span class="k">return</span> <span class="n">altitude</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">local_import</span><span class="p">())</span>  <span class="c1"># 1000</span>
+</pre></div>
+</div>
+</section>
+<section id="classes-and-attributes">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">Classes and attributes</a><a class="headerlink" href="#classes-and-attributes" title="Link to this heading"></a></h2>
+<p>Decorate a class to check all its methods. The units of <code class="docutils literal notranslate"><span class="pre">self.x</span></code> come from the
+annotations in the class, or from the parameters assigned to it.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Aircraft</span><span class="p">:</span>
+    <span class="n">altitude</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="mi">1000</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ground</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="mi">100</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ground</span> <span class="o">=</span> <span class="n">ground</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">climb</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">altitude</span> <span class="o">+=</span> <span class="n">height</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">above_ground</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ft</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">altitude</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">ground</span>
+
+    <span class="nd">@impunity</span><span class="p">(</span><span class="n">ignore</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">not_converted</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ft</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">altitude</span>
+
+<span class="n">aircraft</span> <span class="o">=</span> <span class="n">Aircraft</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">aircraft</span><span class="o">.</span><span class="n">above_ground</span><span class="p">())</span>  <span class="c1"># 2952.7559</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">aircraft</span><span class="o">.</span><span class="n">not_converted</span><span class="p">())</span>  <span class="c1"># 1000</span>
+<span class="n">aircraft</span><span class="o">.</span><span class="n">climb</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">aircraft</span><span class="o">.</span><span class="n">altitude</span><span class="p">)</span>  <span class="c1"># 1304.8</span>
+</pre></div>
+</div>
+<p>With <code class="docutils literal notranslate"><span class="pre">ignore_methods=True</span></code>, the methods are not converted, except those which
+have their own decorator:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span><span class="p">(</span><span class="n">ignore_methods</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OnlyAttributes</span><span class="p">:</span>
+    <span class="n">distance</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="mi">1</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">ignored</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">height</span>
+
+    <span class="nd">@impunity</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decorated</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">height</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">OnlyAttributes</span><span class="p">()</span><span class="o">.</span><span class="n">ignored</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>  <span class="c1"># 1</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">OnlyAttributes</span><span class="p">()</span><span class="o">.</span><span class="n">decorated</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>  <span class="c1"># 0.3048</span>
+</pre></div>
+</div>
+</section>
+<section id="lists-and-arrays">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Lists and arrays</a><a class="headerlink" href="#lists-and-arrays" title="Link to this heading"></a></h2>
+<p>Use NumPy arrays, which are converted like any other value:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">arrays</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="n">heights</span><span class="p">:</span> <span class="n">ft</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1000</span><span class="p">,</span> <span class="mi">2000</span><span class="p">])</span>
+    <span class="n">altitudes</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="n">heights</span>
+    <span class="k">return</span> <span class="n">altitudes</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">arrays</span><span class="p">())</span>  <span class="c1"># [304.8, 609.6]</span>
+</pre></div>
+</div>
+<p>Lists are not supported. A warning tells where a list may have a unit:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lists</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="n">a1</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="s2">"m"</span><span class="p">]</span>
+    <span class="c1"># Warning: lists are not supported by impunity</span>
+    <span class="n">a2</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="s2">"m"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="c1"># Warning: lists are not supported by impunity</span>
+    <span class="n">a3</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># no warning</span>
+    <span class="n">a4</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="p">]</span>
+    <span class="c1"># Warning: lists are not supported by impunity</span>
+    <span class="n">y</span><span class="p">:</span> <span class="n">ft</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">y</span><span class="p">,</span> <span class="o">*</span><span class="n">_</span> <span class="o">=</span> <span class="n">a4</span>  <span class="c1"># not converted</span>
+    <span class="k">return</span> <span class="n">y</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">lists</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>  <span class="c1"># 1</span>
+</pre></div>
+</div>
+</section>
+<section id="temperatures">
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">Temperatures</a><a class="headerlink" href="#temperatures" title="Link to this heading"></a></h2>
+<p>Zero degrees Celsius is not zero kelvin. The difference between two temperatures
+is not a temperature, and is converted without the offset:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">temperature</span><span class="p">(</span><span class="n">celsius</span><span class="p">:</span> <span class="n">degC</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">K</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">celsius</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">difference</span><span class="p">(</span><span class="n">first</span><span class="p">:</span> <span class="n">degC</span><span class="p">,</span> <span class="n">second</span><span class="p">:</span> <span class="n">degC</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">K</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">first</span> <span class="o">-</span> <span class="n">second</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">warmer</span><span class="p">(</span><span class="n">celsius</span><span class="p">:</span> <span class="n">degC</span><span class="p">,</span> <span class="n">increase</span><span class="p">:</span> <span class="n">K</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">degC</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">celsius</span> <span class="o">+</span> <span class="n">increase</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">temperature</span><span class="p">(</span><span class="mi">20</span><span class="p">))</span>  <span class="c1"># 293.15</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">difference</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">15</span><span class="p">))</span>  <span class="c1"># 5</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">warmer</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>  <span class="c1"># 25</span>
+</pre></div>
+</div>
+<p>The sum of two temperatures has no meaning, and products need kelvins. They are
+not converted:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">meaningless</span><span class="p">(</span><span class="n">first</span><span class="p">:</span> <span class="n">degC</span><span class="p">,</span> <span class="n">second</span><span class="p">:</span> <span class="n">degC</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">first</span> <span class="o">+</span> <span class="n">second</span>
+
+<span class="c1"># Warning: degC</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">meaningless</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">15</span><span class="p">))</span>  <span class="c1"># 35</span>
+</pre></div>
+</div>
+</section>
+<section id="nested-functions-and-comprehensions">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">Nested functions and comprehensions</a><a class="headerlink" href="#nested-functions-and-comprehensions" title="Link to this heading"></a></h2>
+<p>A nested function uses the variables of the function around it. Variables of
+comprehensions and lambdas are separate, even if they have the same name:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">altitude</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">value</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">nested</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">inner</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">height</span>
+
+    <span class="k">return</span> <span class="n">inner</span><span class="p">()</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">comprehension</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="n">numbers</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)]</span>  <span class="c1"># another x, without a unit</span>
+    <span class="k">return</span> <span class="n">numbers</span><span class="p">,</span> <span class="n">altitude</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">nested</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>  <span class="c1"># 0.3048</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">comprehension</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>  <span class="c1"># ([1, 2], 0.3048)</span>
+</pre></div>
+</div>
+</section>
+<section id="asynchronous-functions">
+<h2><a class="toc-backref" href="#id10" role="doc-backlink">Asynchronous functions</a><a class="headerlink" href="#asynchronous-functions" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="nd">@impunity</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">measure</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">height</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">measure</span><span class="p">(</span><span class="mi">1</span><span class="p">)))</span>  <span class="c1"># 0.3048</span>
+</pre></div>
+</div>
+</section>
+<section id="what-is-not-converted">
+<h2><a class="toc-backref" href="#id11" role="doc-backlink">What is not converted</a><a class="headerlink" href="#what-is-not-converted" title="Link to this heading"></a></h2>
+<p>The decorator does not convert comparisons, tuples, calls to methods, calls to
+functions without the decorator, nor calls to NumPy and <code class="docutils literal notranslate"><span class="pre">math</span></code> functions.
+There is no warning, and <strong>the result may be wrong</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compared</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">,</span> <span class="n">altitude</span><span class="p">:</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">height</span> <span class="o">&gt;=</span> <span class="n">altitude</span>  <span class="c1"># 1 ft is not higher than 1 m</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sine</span><span class="p">(</span><span class="n">angle</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"deg"</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span>  <span class="c1"># NumPy expects radians</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">compared</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>  <span class="c1"># True</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">sine</span><span class="p">(</span><span class="mi">90</span><span class="p">))</span>  <span class="c1"># 0.893997</span>
+</pre></div>
+</div>
+<p>Assign the value to a variable with the expected unit first:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compared_in_meters</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">,</span> <span class="n">altitude</span><span class="p">:</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="n">height_m</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="n">height</span>
+    <span class="k">return</span> <span class="n">height_m</span> <span class="o">&gt;=</span> <span class="n">altitude</span>
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sine_in_radians</span><span class="p">(</span><span class="n">angle</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"deg"</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="n">radians</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"rad"</span><span class="p">]</span> <span class="o">=</span> <span class="n">angle</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">radians</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">compared_in_meters</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>  <span class="c1"># False</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">sine_in_radians</span><span class="p">(</span><span class="mi">90</span><span class="p">))</span>  <span class="c1"># 1</span>
+</pre></div>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="decorator_guide.html" class="btn btn-neutral float-left" title="Impunity Decorator Guide" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="decorator_options.html" class="btn btn-neutral float-right" title="Decorator Parameters" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2023, Antoine Chevrot.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

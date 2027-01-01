@@ -20,7 +20,9 @@
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
-    <link rel="search" title="Search" href="../search.html" /> 
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Unit Guideline" href="../unit_guideline.html" />
+    <link rel="prev" title="Examples" href="examples.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -44,6 +46,20 @@
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul>
 <li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="decorator_guide.html">Impunity Decorator Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Decorator Parameters</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#ignore">ignore</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ignore-methods">ignore_methods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ignore-warnings">ignore_warnings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#rewrite">rewrite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#conclusion">Conclusion</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../unit_guideline.html">Unit Guideline</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">API</span></p>
 <ul>
@@ -105,14 +121,15 @@ functions or methods.</p>
 
 <span class="nd">@impunity</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">MyClass</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">calculate_velocity</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">distance</span><span class="p">:</span> <span class="s2">"meters"</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">"seconds"</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"m/s"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">distance</span> <span class="o">/</span> <span class="n">time</span>
 
-<span class="k">def</span><span class="w"> </span><span class="nf">calculate_velocity</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="s2">"meters"</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">"seconds"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"m/s"</span><span class="p">:</span>
-    <span class="k">return</span> <span class="n">distance</span> <span class="o">/</span> <span class="n">time</span>
-
-<span class="nd">@impunity</span><span class="p">(</span><span class="n">ignore</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">function_to_ignore</span><span class="p">():</span>
-    <span class="c1"># This function will be ignored during unit coherence checking</span>
-    <span class="k">pass</span>
+    <span class="nd">@impunity</span><span class="p">(</span><span class="n">ignore</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">function_to_ignore</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># This function will be ignored during unit coherence checking</span>
+        <span class="k">pass</span>
 </pre></div>
 </div>
 <p>In this example, the <cite>calculate_velocity</cite>
@@ -120,6 +137,39 @@ function is check thanks to the <cite>&#64;impunity</cite> decorator of the clas
 On the other hand, <cite>&#64;impunity(ignore=True)</cite> ensures that the
 <cite>function_to_ignore</cite> is excluded from unit coherence checking,
 allowing you to selectively ignore specific functions or methods.</p>
+</section>
+<section id="ignore-methods">
+<h2>ignore_methods<a class="headerlink" href="#ignore-methods" title="Link to this heading"></a></h2>
+<p>With <cite>ignore_methods=True</cite> on a class, only its attributes are checked. The
+methods are left as they are, except those which have their own decorator.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">impunity</span><span class="w"> </span><span class="kn">import</span> <span class="n">impunity</span>
+
+<span class="nd">@impunity</span><span class="p">(</span><span class="n">ignore_methods</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyClass</span><span class="p">:</span>
+    <span class="n">distance</span><span class="p">:</span> <span class="s2">"meters"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">ignored</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">distance</span><span class="p">:</span> <span class="s2">"feet"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"meters"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">distance</span>  <span class="c1"># not converted</span>
+
+    <span class="nd">@impunity</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">checked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">distance</span><span class="p">:</span> <span class="s2">"feet"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"meters"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">distance</span>  <span class="c1"># converted</span>
+</pre></div>
+</div>
+</section>
+<section id="ignore-warnings">
+<h2>ignore_warnings<a class="headerlink" href="#ignore-warnings" title="Link to this heading"></a></h2>
+<p>With <cite>ignore_warnings=True</cite>, the values are still converted, but nothing is
+logged about incompatible units or lists.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">impunity</span><span class="w"> </span><span class="kn">import</span> <span class="n">impunity</span>
+
+<span class="nd">@impunity</span><span class="p">(</span><span class="n">ignore_warnings</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fun</span><span class="p">():</span>
+    <span class="n">a</span><span class="p">:</span> <span class="s2">"meters"</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span><span class="p">]</span>  <span class="c1"># no warning about the list</span>
+    <span class="k">return</span> <span class="n">x</span>
+</pre></div>
+</div>
 </section>
 <section id="rewrite">
 <h2>rewrite<a class="headerlink" href="#rewrite" title="Link to this heading"></a></h2>
@@ -140,25 +190,24 @@ and the <cite>rewrite</cite> parameter is set to <cite>“path/to/rewritten_func
 After the coherence checking process, the modified function,
 with the necessary unit conversions added, will be saved to
 the specified file.</p>
+<p>With <cite>rewrite=False</cite>, the units are checked, but the function is not modified.</p>
 <p>These rewritten functions can be further utilized in your codebase,
 allowing you to work with coherent units seamlessly.</p>
 </section>
 <section id="conclusion">
 <h2>Conclusion<a class="headerlink" href="#conclusion" title="Link to this heading"></a></h2>
-<p>The <cite>ignore</cite> and <cite>rewrite</cite> parameters provided by the <strong>Impunity</strong> decorator
-offer additional flexibility and control over the unit coherence checking
-process. By specifying functions or methods to ignore and providing a file
-path for rewritten functions, you can customize the behavior of the decorator
-according to your specific needs.</p>
-<p>Please note that the <cite>ignore</cite> and <cite>rewrite</cite> parameters are optional,
-and you can choose to use them based on your requirements and preferences.</p>
+<p>All these parameters are optional. See <a class="reference internal" href="examples.html"><span class="doc">Examples</span></a> for their effect on the
+results.</p>
 </section>
 </section>
 
 
            </div>
           </div>
-          <footer>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="examples.html" class="btn btn-neutral float-left" title="Examples" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../unit_guideline.html" class="btn btn-neutral float-right" title="Unit Guideline" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
 
   <hr/>
 

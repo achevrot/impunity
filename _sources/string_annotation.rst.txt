@@ -15,8 +15,8 @@ in annotations:
     def speed(distance: "meters", time: "s") -> "meters / seconds":
         return distance / time
 
-A string in an annotation checked by impunity not corresponding to any kind
-of unit will result in a warning:
+A string which does not correspond to any kind of unit is ignored: the value has
+no unit, as if there was no annotation.
 
 .. code-block:: python
 
@@ -24,7 +24,8 @@ of unit will result in a warning:
     def speed(distance: "stadium", time: "s") -> "meters / seconds":
         return distance / time
 
-    # Warning : 'stadium' is not a unit recognized by Pint
+    # Warning: Expected unit meters / seconds
+    # but received incompatible unit 1/s.
 
 Note however that as is, type checkers like mypy will return an error
 as `meters` or `s` are undefined. Please visit :doc:`annotated` to use impunity
