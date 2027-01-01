@@ -53,6 +53,8 @@
 <li class="toctree-l2 current"><a class="current reference internal" href="#">impunity.visitor</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#impunity.visitor.Visitor"><code class="docutils literal notranslate"><span class="pre">Visitor</span></code></a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.add_func"><code class="docutils literal notranslate"><span class="pre">Visitor.add_func()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.convert_arguments"><code class="docutils literal notranslate"><span class="pre">Visitor.convert_arguments()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.evaluate_annotation"><code class="docutils literal notranslate"><span class="pre">Visitor.evaluate_annotation()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.generic_visit"><code class="docutils literal notranslate"><span class="pre">Visitor.generic_visit()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.get_annotation_unit"><code class="docutils literal notranslate"><span class="pre">Visitor.get_annotation_unit()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.get_annotations"><code class="docutils literal notranslate"><span class="pre">Visitor.get_annotations()</span></code></a></li>
@@ -61,6 +63,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit"><code class="docutils literal notranslate"><span class="pre">Visitor.visit()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_AnnAssign"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_AnnAssign()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_Assign"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_Assign()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_AugAssign"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_AugAssign()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_Call"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_Call()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_ClassDef"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_ClassDef()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.visit_For"><code class="docutils literal notranslate"><span class="pre">Visitor.visit_For()</span></code></a></li>
@@ -141,6 +144,31 @@ tracked by impunity</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.convert_arguments">
+<span class="sig-name descname"><span class="pre">convert_arguments</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">module</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">signature</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">warn_unitless</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.convert_arguments" title="Link to this definition"></a></dt>
+<dd><p>Check the arguments of a call to a function known by impunity, and
+convert them to the units in its signature.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.Call" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Call</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.evaluate_annotation">
+<span class="sig-name descname"><span class="pre">evaluate_annotation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">annotation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fun</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.evaluate_annotation" title="Link to this definition"></a></dt>
+<dd><p>Evaluate a string annotation: it is either the source code of the
+annotation (from __future__ import annotations) or directly a unit.</p>
+<p>Returns None if the annotation is neither.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -300,6 +328,23 @@ Checks the units in the node and returns it eventually modified.</p>
 </dl>
 <dl class="simple">
 <dt>Args:</dt><dd><p>node (ast.Assign): input node</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.visit_AugAssign">
+<span class="sig-name descname"><span class="pre">visit_AugAssign</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.visit_AugAssign" title="Link to this definition"></a></dt>
+<dd><p>Method called by the visitor if the visited node is an augmented
+assignment, e.g. a += b.
+Checks the units in the node and returns it eventually modified.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ast.html#ast.AugAssign" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AugAssign</span></code></a></span></p>
+</dd>
+</dl>
+<dl class="simple">
+<dt>Args:</dt><dd><p>node (ast.AugAssign): input node</p>
 </dd>
 </dl>
 </dd></dl>
