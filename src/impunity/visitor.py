@@ -104,6 +104,7 @@ class Visitor(ast.NodeTransformer):
         self.ignore_warnings = ignore_warnings
         self.nested_flag = False
         self.fun = fun
+        self.filename = inspect.getsourcefile(fun)
         self.fun_globals = sys.modules[self.fun.__module__].__dict__
         x: Dict[str, str] = {}
         self.vars = VarDict(x)
@@ -111,12 +112,10 @@ class Visitor(ast.NodeTransformer):
         self.module_loading()
 
     def fun_header(self, node: ast.AST) -> str:
+        # line numbers are those of the original file
         lineno = getattr(node, "lineno", 0)
-        # coloffset = getattr(node, "coloffset", 0)
         fun: Any = self.fun
-        firstlineno = getattr(fun.__code__, "co_firstlineno", 0)
-        filename = getattr(fun.__code__, "co_filename")
-        return f"{filename}:{firstlineno + lineno - 1} (in {fun.__name__}) "
+        return f"{self.filename}:{lineno} (in {fun.__name__}) "
 
     def get_annotation_unit(self, node: ast.expr) -> Optional[str]:
         """
