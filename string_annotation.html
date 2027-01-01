@@ -9,7 +9,7 @@
   <title>String Annotations &mdash; Impunity 0.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
-      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
@@ -17,7 +17,7 @@
       <script src="_static/documentation_options.js?v=2709fde1"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
-      <script src="_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -97,17 +97,17 @@ to check unit consistency and find conversion values.</p>
 <p>Thanks to Pint string parsing, units can be defined as strings of different types
 in annotations:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="s2">&quot;meters&quot;</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">&quot;s&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;meters / seconds&quot;</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="s2">"meters"</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">"s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"meters / seconds"</span><span class="p">:</span>
     <span class="k">return</span> <span class="n">distance</span> <span class="o">/</span> <span class="n">time</span>
 </pre></div>
 </div>
 <p>A string in an annotation checked by impunity not corresponding to any kind
 of unit will result in a warning:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="s2">&quot;stadium&quot;</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">&quot;s&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;meters / seconds&quot;</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="s2">"stadium"</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">"s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"meters / seconds"</span><span class="p">:</span>
     <span class="k">return</span> <span class="n">distance</span> <span class="o">/</span> <span class="n">time</span>
 
-<span class="c1"># Warning : &#39;stadium&#39; is not a unit recognized by Pint</span>
+<span class="c1"># Warning : 'stadium' is not a unit recognized by Pint</span>
 </pre></div>
 </div>
 <p>Note however that as is, type checkers like mypy will return an error

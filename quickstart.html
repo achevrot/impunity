@@ -9,7 +9,7 @@
   <title>Getting started &mdash; Impunity 0.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
-      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
@@ -17,7 +17,7 @@
       <script src="_static/documentation_options.js?v=2709fde1"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
-      <script src="_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -123,13 +123,13 @@ annotations are compatible between each other.</p>
 
 <span class="c1"># 2: Annotate your code with appropriate units:</span>
 
-<span class="n">distance</span><span class="p">:</span> <span class="s2">&quot;meters&quot;</span> <span class="o">=</span> <span class="mi">10</span>
-<span class="n">time</span><span class="p">:</span> <span class="s2">&quot;seconds&quot;</span> <span class="o">=</span> <span class="mi">10</span>
+<span class="n">distance</span><span class="p">:</span> <span class="s2">"meters"</span> <span class="o">=</span> <span class="mi">10</span>
+<span class="n">time</span><span class="p">:</span> <span class="s2">"seconds"</span> <span class="o">=</span> <span class="mi">10</span>
 
 <span class="c1"># 3: Apply the @impunity decorator to functions or methods that you want to check</span>
 
 <span class="nd">@impunity</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="s2">&quot;meters&quot;</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">&quot;seconds&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;meters / seconds&quot;</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="s2">"meters"</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">"seconds"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"meters / seconds"</span><span class="p">:</span>
     <span class="k">return</span> <span class="n">distance</span> <span class="o">/</span> <span class="n">time</span>
 
 <span class="n">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">,</span> <span class="n">time</span><span class="p">)</span> <span class="c1"># return 1</span>
@@ -141,7 +141,7 @@ When inconsistencies are found in the decorated code, conversion
 are performed under the hood when possible:</p>
 <blockquote>
 <div><div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
- <span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="s2">&quot;meters&quot;</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">&quot;seconds&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;km / h&quot;</span><span class="p">:</span>
+ <span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="s2">"meters"</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">"seconds"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"km / h"</span><span class="p">:</span>
      <span class="k">return</span> <span class="n">distance</span> <span class="o">/</span> <span class="n">time</span>
 
  <span class="n">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">,</span> <span class="n">time</span><span class="p">)</span> <span class="c1"># return 3.6</span>
@@ -152,10 +152,10 @@ are performed under the hood when possible:</p>
 with hints on how to correct the code:</p>
 <blockquote>
 <div><div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="s2">&quot;meters&quot;</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">&quot;seconds&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;kelvin&quot;</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="s2">"meters"</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="s2">"seconds"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"kelvin"</span><span class="p">:</span>
     <span class="k">return</span> <span class="n">distance</span> <span class="o">/</span> <span class="n">time</span>
 
- <span class="ne">Warning</span><span class="p">:</span> <span class="s2">&quot;Incompatible unit returned&quot;</span>
+ <span class="ne">Warning</span><span class="p">:</span> <span class="s2">"Incompatible unit returned"</span>
 </pre></div>
 </div>
 </div></blockquote>

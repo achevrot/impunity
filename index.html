@@ -9,7 +9,7 @@
   <title>Impunity: A Python library to check physical units &mdash; Impunity 0.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
-      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
@@ -17,7 +17,7 @@
       <script src="_static/documentation_options.js?v=2709fde1"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
-      <script src="_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -90,7 +90,7 @@
              
   <section id="impunity-a-python-library-to-check-physical-units">
 <h1>Impunity: A Python library to check physical units<a class="headerlink" href="#impunity-a-python-library-to-check-physical-units" title="Link to this heading"></a></h1>
-<p><a class="sd-sphinx-override sd-btn sd-text-wrap sd-btn-primary sd-shadow-sm reference internal" href="quickstart.html"><span class="doc">&gt;&gt;&gt; Get Started &lt;&lt;&lt;</span></a></p>
+<p><a class="sd-sphinx-override sd-btn sd-text-wrap sd-btn-primary sd-shadow-sm reference internal" href="quickstart.html"><span>&gt;&gt;&gt; Get Started &lt;&lt;&lt;</span></a></p>
 <dl class="simple">
 <dt>Easy to use</dt><dd><p>Based on a decorator, to add on any annotated function or class</p>
 </dd>
@@ -105,7 +105,7 @@
 <div class="sd-row sd-row-cols-2 sd-row-cols-xs-2 sd-row-cols-sm-2 sd-row-cols-md-2 sd-row-cols-lg-2 docutils">
 <div class="sd-col sd-d-flex-column docutils">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">d</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="s2">&quot;s&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;m / s&quot;</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">d</span><span class="p">:</span> <span class="s2">"m"</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="s2">"s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"m / s"</span><span class="p">:</span>
    <span class="k">return</span> <span class="n">d</span> <span class="o">/</span> <span class="n">t</span>
 
 <span class="n">speed</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span> <span class="c1"># returns 1</span>
@@ -114,7 +114,7 @@
 </div>
 <div class="sd-col sd-d-flex-column docutils">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">d</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="s2">&quot;s&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;km / h&quot;</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">d</span><span class="p">:</span> <span class="s2">"m"</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="s2">"s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"km / h"</span><span class="p">:</span>
    <span class="k">return</span> <span class="n">d</span> <span class="o">/</span> <span class="n">t</span>
 
 <span class="n">speed</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span> <span class="c1"># returns 3.6</span>
@@ -123,19 +123,19 @@
 </div>
 <div class="sd-col sd-d-flex-column docutils">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">d</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="s2">&quot;s&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;feet&quot;</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">d</span><span class="p">:</span> <span class="s2">"m"</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="s2">"s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"feet"</span><span class="p">:</span>
    <span class="k">return</span> <span class="n">d</span> <span class="o">/</span> <span class="n">t</span>
 
-<span class="c1"># Warning: &quot;Incompatible unit returned&quot;</span>
+<span class="c1"># Warning: "Incompatible unit returned"</span>
 </pre></div>
 </div>
 </div>
 <div class="sd-col sd-d-flex-column docutils">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">d</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="s2">&quot;s&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;m / s&quot;</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">speed</span><span class="p">(</span><span class="n">d</span><span class="p">:</span> <span class="s2">"m"</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="s2">"s"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"m / s"</span><span class="p">:</span>
    <span class="k">return</span> <span class="n">d</span> <span class="o">+</span> <span class="n">t</span>
 
-<span class="c1"># Warning: &quot;Types are not compatible&quot;</span>
+<span class="c1"># Warning: "Types are not compatible"</span>
 </pre></div>
 </div>
 </div>
