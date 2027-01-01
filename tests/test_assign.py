@@ -82,6 +82,38 @@ class Assign(unittest.TestCase):
         self.assertEqual(density, 6210)
 
     @impunity
+    def test_dict_preserves_singleton_tuple(self) -> None:
+        length: "cm" = 200
+        data = {"m": (("points",), identity_m(length))}
+        self.assertEqual(data, {"m": (("points",), 2)})
+
+    def test_dict_assignment_in_branches(self) -> None:
+        @impunity
+        def pressure(in_hpa: bool) -> dict[str, Any]:
+            pa: Annotated[float, "Pa"] = 101325
+            hpa: Annotated[float, "hPa"] = pa
+            if in_hpa:
+                data = {"hPa": (("points",), hpa)}
+            else:
+                data = {"Pa": (("points",), pa)}
+            return data
+
+        self.assertEqual(pressure(True), {"hPa": (("points",), 1013.25)})
+        self.assertEqual(pressure(False), {"Pa": (("points",), 101325)})
+
+    @impunity
+    def test_dict_reassignment_clears_previous_unit(self) -> None:
+        data: "m" = 1
+        data = {"count": 2}
+        count: "cm" = data["count"]
+        self.assertEqual(count, 2)
+
+        length: "m" = 3
+        data = length
+        converted: "cm" = data
+        self.assertEqual(converted, 300)
+
+    @impunity
     def test_no_unit(self) -> None:
         no_unit = 0
         self.assertEqual(identity_m(0), 0)
