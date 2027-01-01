@@ -31,7 +31,7 @@ uv sync
 
 ## Usage
 
-Full documentation available at [website](<>)
+Full documentation available at [achevrot.github.io/impunity](https://achevrot.github.io/impunity/), with [examples](https://achevrot.github.io/impunity/user_guide/examples.html) for classes, imported variables, temperatures, lists, and what is not converted.
 
 - The most simple usage consists of using units placed as annotations: code is checked and rewritten if need be.
 
