@@ -6,6 +6,7 @@ import logging
 import sys
 import types
 import typing
+from functools import lru_cache
 from math import isclose
 from typing import (
     Any,
@@ -68,6 +69,46 @@ def plain_functions(fun: Any) -> list[types.FunctionType]:
             elif callable(attr) and not isinstance(attr, type):
                 candidates.append(inspect.unwrap(attr))
     return [f for f in candidates if isinstance(f, types.FunctionType)]
+
+
+def is_self(node: ast.AST) -> TypeGuard[ast.Attribute]:
+    """Is the node self.x?"""
+    return (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "self"
+    )
+
+
+@lru_cache(maxsize=16)
+def parse_file(source: str) -> ast.Module:
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        for child in ast.iter_child_nodes(node):
+            child.parent = node  # type: ignore
+    return tree
+
+
+def enclosing_class(fun: Any) -> Optional[ast.ClassDef]:
+    """Source code of a class, or of the class where a method is defined."""
+    scopes = fun.__qualname__.split(".")
+    if not isinstance(fun, type):
+        scopes.pop()
+    if not scopes or scopes[-1] == "<locals>":
+        return None
+    try:
+        lines, start = inspect.findsource(inspect.unwrap(fun))
+        tree = parse_file("".join(lines))
+    except (OSError, SyntaxError, TypeError):
+        return None
+    # the last one is the closest to the definition of the method
+    found = None
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef) and node.name == scopes[-1]:
+            first = min([node.lineno, *(d.lineno for d in node.decorator_list)])
+            if first <= start + 1 <= (node.end_lineno or first):
+                found = node
+    return found
 
 
 def local_names(node: FunctionNode) -> set[str]:
@@ -179,6 +220,11 @@ class Visitor(ast.NodeTransformer):
         self.vars = VarDict(x)
         Visitor.current_module = fun.__module__
         self.module_loading()
+        self.module_vars = VarDict(self.vars)
+        # units of self.x: from annotations, or from the values
+        self.declared_attr: Dict[str, str] = {}
+        self.class_attr: Dict[str, Unit] = {}
+        self.attribute_loading()
 
     def fun_header(self, node: ast.AST) -> str:
         # line numbers are those of the original file
@@ -400,28 +446,24 @@ class Visitor(ast.NodeTransformer):
 
     def module_loading(self) -> None:
         # Adding all annotations from own module
-        annotations = getattr(
-            sys.modules[self.fun.__module__], "__annotations__", None
-        )
-        if annotations is not None:
-            for name, anno in annotations.items():
-                if is_annotated(anno):
-                    self.vars[name] = anno.__metadata__[0]
-                if isinstance(anno, str):
-                    self.vars[name] = anno
+        module = sys.modules[self.fun.__module__]
+        for name, anno in getattr(module, "__annotations__", {}).items():
+            unit = self.annotation_unit(anno, module)
+            if unit is not None:
+                self.vars[name] = unit
 
-        # Adding all annotations from imported modules
         for var_name, val in self.fun_globals.items():
             if is_annotated(val):
                 self.vars[var_name] = val.__metadata__[0]
+            # from module import name
             if isinstance(val, types.ModuleType):
                 annotations = getattr(val, "__annotations__", {})
                 for name, anno in annotations.items():
-                    if is_annotated(anno):
-                        x = anno.__metadata__[0]
-                        self.vars[name] = x
-                    if isinstance(anno, str):
-                        self.vars[name] = anno
+                    value = getattr(val, name, None)
+                    if name in self.vars or value is None:
+                        continue
+                    if self.fun_globals.get(name, None) is value:
+                        self.vars[name] = self.annotation_unit(anno, val)
 
     def get_annotations(
         self, name: str, module: None | str = None
@@ -479,6 +521,77 @@ class Visitor(ast.NodeTransformer):
             return False
         return True
 
+    def attribute_loading(self) -> None:
+        """Find the units of the attributes in the source of the class.
+
+        The class does not exist yet when one of its methods is decorated.
+        """
+        klass = enclosing_class(self.fun)
+        if klass is None:
+            return
+
+        values: Dict[str, set[Optional[str]]] = {}
+        for method in klass.body:
+            if isinstance(method, ast.AnnAssign):  # h: Annotated[float, "m"]
+                if isinstance(method.target, ast.Name):
+                    unit = self.get_annotation_unit(method.annotation)
+                    if unit is not None:
+                        self.declared_attr[method.target.id] = unit
+            if not isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+
+            args = method.args
+            params = {
+                arg.arg: self.get_annotation_unit(arg.annotation)
+                for arg in [*args.posonlyargs, *args.args, *args.kwonlyargs]
+                if arg.annotation is not None
+            }
+            for name in local_names(method):
+                params.pop(name, None)
+            for node in ast.walk(method):
+                if isinstance(node, ast.AnnAssign) and is_self(node.target):
+                    # self.h: Annotated[float, "m"] = ...
+                    unit = self.get_annotation_unit(node.annotation)
+                    if unit is not None:
+                        self.declared_attr[node.target.attr] = unit
+                elif isinstance(node, ast.Assign):
+                    # self.h = h
+                    for target in node.targets:
+                        if is_self(target):
+                            name = getattr(node.value, "id", "")
+                            units = values.setdefault(target.attr, set())
+                            units.add(params.get(name, None))
+
+        for name, units in values.items():
+            if len(units) == 1:
+                self.class_attr[name] = units.pop()
+
+    def attribute_unit(self, node: ast.Attribute) -> Unit:
+        """Unit of a.b: an attribute of the class or a variable of a module"""
+        if is_self(node):
+            if node.attr in self.declared_attr:
+                return self.declared_attr[node.attr]
+            return self.class_attr.get(node.attr, None)
+
+        module = self.get_module(split_attribute(node)["prefix"])
+        annotations = getattr(module, "__annotations__", {})
+        return self.annotation_unit(annotations.get(node.attr, None), module)
+
+    def annotation_unit(self, annotation: Any, module: Any) -> Optional[str]:
+        """Unit in the annotation of a variable of a module"""
+        if isinstance(annotation, str):
+            annotation = self.evaluate_annotation(annotation, vars(module))
+        if is_annotated(annotation):
+            annotation = annotation.__metadata__[0]
+        return annotation if isinstance(annotation, str) else None
+
+    def warn_attribute(self, node: ast.expr, unit: Unit) -> None:
+        if is_self(node) and isinstance(unit, str) and not self.ignore_warnings:
+            _log.warning(
+                self.fun_header(node)
+                + f"The unit of self.{node.attr} is unknown, assumed in {unit}"
+            )
+
     def visit_ClassDef(self, node: ast.ClassDef) -> ast.ClassDef:
         """Method called by the visitor if the visited node is
         a class defintion. Is can be the root node in impunity
@@ -487,9 +600,7 @@ class Visitor(ast.NodeTransformer):
             node (ast.ClassDef): Visited Class Definition
 
         """
-        self.class_attr: Dict[str, Unit] = {}
-        node = cast(ast.ClassDef, self.generic_visit(node))
-        return node
+        return cast(ast.ClassDef, self.generic_visit(node))
 
     def visit_FunctionDef(self, node: FunctionNode) -> FunctionNode:
         """Method called by the visitor if the visited node is
@@ -526,12 +637,11 @@ class Visitor(ast.NodeTransformer):
             fun = self.fun
             self.add_func(fun)
 
-        self.vars = VarDict(self.vars)
+        # the variables of a class are not visible in its methods
+        self.vars = VarDict(self.vars if self.functions else self.module_vars)
         self.nested = set(self.nested)
         if fun is not None:
             self.fun = fun
-        if hasattr(self, "class_attr"):
-            self.vars.update(self.class_attr)
 
         # local variables hide those of the module
         args = node.args
@@ -588,7 +698,8 @@ class Visitor(ast.NodeTransformer):
         if isinstance(node, ast.Constant):
             return QuantityNode(node, None)  # self.vars[node.value])
         if isinstance(node, ast.Attribute):
-            return QuantityNode(node, self.vars[node.attr])
+            node.value = cast(ast.expr, self.visit(node.value))
+            return QuantityNode(node, self.attribute_unit(node))
         if isinstance(node, ast.Subscript):
             value = self.get_node_unit(node.value)
             node.value = cast(ast.expr, value.node)
@@ -647,6 +758,8 @@ class Visitor(ast.NodeTransformer):
             right = self.get_node_unit(node.right)
 
             if left.unit is None or right.unit is None:
+                self.warn_attribute(node.left, right.unit)
+                self.warn_attribute(node.right, left.unit)
                 new_node = ast.BinOp(left.node, node.op, right.node)  # type: ignore
                 return QuantityNode(
                     ast.copy_location(new_node, node),
@@ -880,12 +993,6 @@ class Visitor(ast.NodeTransformer):
 
             return QuantityNode(new_node, return_unit)
 
-        elif isinstance(node, ast.Attribute):
-            if isinstance(node.value, ast.Name):
-                if node.value.id == "self":
-                    return QuantityNode(node, self.class_attr[node.attr])
-            return QuantityNode(node, None)
-
         elif node is not None:
             # unknown unit, but there may be calls to check in there
             return QuantityNode(cast(ast.expr, self.visit(node)), None)
@@ -1024,7 +1131,8 @@ class Visitor(ast.NodeTransformer):
         if isinstance(node.target, ast.Attribute):
             if isinstance(node.target.value, ast.Name):
                 if node.target.value.id == "self":
-                    self.class_attr[node.target.attr] = value.unit
+                    annotation = self.get_annotation_unit(node.annotation)
+                    self.class_attr[node.target.attr] = annotation
         else:
             if isinstance(node.target, ast.Name):
                 annotation = self.get_annotation_unit(node.annotation)
@@ -1139,7 +1247,17 @@ class Visitor(ast.NodeTransformer):
                     self.vars[target.id] = value.unit
             elif isinstance(target, ast.Attribute):
                 if isinstance(target.value, ast.Name):
-                    if target.value.id == "self":
+                    if target.attr in self.declared_attr and is_self(target):
+                        assert value.node is not None
+                        new_node = ast.Assign(
+                            targets=node.targets,
+                            value=self.node_convert(
+                                self.declared_attr[target.attr],
+                                value.unit,
+                                value.node,
+                            ),
+                        )
+                    elif is_self(target):
                         self.class_attr[target.attr] = value.unit
 
         return ast.copy_location(new_node, node)

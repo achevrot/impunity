@@ -1,6 +1,7 @@
 # No `from __future__ import annotations` here: string annotations must be
 # understood as units even when they are not stringified a second time.
 import unittest
+from dataclasses import dataclass
 from typing import Any, Optional
 
 from typing_extensions import Annotated
@@ -270,6 +271,80 @@ class Regressions(unittest.TestCase):
             return GLOBAL_OBJECT.method(h)
 
         self.assertEqual(f(1), 1)
+
+    def test_attributes_in_method(self) -> None:
+        class A:
+            def __init__(self, k: meter) -> None:
+                self.h: meter = 1
+                self.k = k
+
+            @impunity
+            def add(self, h: foot) -> meter:
+                return self.h + h
+
+            @impunity
+            def add_inferred(self, h: foot) -> meter:
+                return self.k + h
+
+            @impunity
+            def convert(self) -> foot:
+                return self.h
+
+            @impunity
+            def assign(self, h: foot) -> Any:
+                self.h = h
+                return self.h
+
+            @impunity
+            def annotate(self, h: foot) -> Any:
+                self.h: meter = h
+                return self.h
+
+            @impunity
+            def augment(self, h: foot) -> Any:
+                self.h += h
+                return self.h
+
+        self.assertAlmostEqual(A(1).add(1000), 305.8)
+        self.assertAlmostEqual(A(1).add_inferred(1000), 305.8)
+        self.assertAlmostEqual(A(1).convert(), 1 / 0.3048)
+        self.assertAlmostEqual(A(1).assign(1000), 304.8)
+        self.assertAlmostEqual(A(1).annotate(1000), 304.8)
+        self.assertAlmostEqual(A(1).augment(1000), 305.8)
+
+    def test_attributes_in_class(self) -> None:
+        @impunity
+        @dataclass
+        class A:
+            h: meter
+
+            def add(self, h: foot) -> meter:
+                return self.h + h
+
+            def assign(self, h: foot) -> Any:
+                self.h = h
+                return self.h
+
+        self.assertAlmostEqual(A(1).add(1000), 305.8)
+        self.assertAlmostEqual(A(1).assign(1000), 304.8)
+
+    def test_attribute_of_other_object(self) -> None:
+        @impunity
+        def f(x: Any, real: foot) -> Any:
+            y: meter = x.real  # nothing to do with the parameter
+            return y
+
+        self.assertEqual(f(1, 1), 1)
+
+    def test_attribute_without_unit(self) -> None:
+        with self.assertLogs("impunity.visitor", level="WARNING") as cm:
+
+            class A:
+                @impunity
+                def f(self, h: foot) -> meter:
+                    return self.unknown + h
+
+        self.assertIn("self.unknown is unknown, assumed in ft", cm.output[0])
 
 
 if __name__ == "__main__":
