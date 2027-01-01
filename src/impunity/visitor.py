@@ -51,6 +51,24 @@ class PrefixSuffix(TypedDict):
     suffix: str
 
 
+def call_target(node: ast.Call) -> tuple[str, Optional[str]]:
+    """Name and module of the called function, e.g. ("f", "a.b") for a.b.f().
+    The name is empty if it is not static, e.g. for f()()"""
+    if isinstance(node.func, ast.Name):
+        return node.func.id, None
+    if isinstance(node.func, ast.Attribute):
+        res = split_attribute(node.func)
+        return res["suffix"], res["prefix"]
+    return "", None
+
+
+def quotient(left: Optional[str], right: str) -> str:
+    """Unit of a division, e.g. m/(s*kg) and not m/s*kg"""
+    if any(op in right for op in "*/ "):
+        right = f"({right})"
+    return f"{left or 1}/{right}"
+
+
 def split_attribute(node: ast.Attribute) -> PrefixSuffix:
     """Transform the AST of a.b.c in {'prefix': 'a.b', 'suffix': 'c'}."""
 
@@ -152,7 +170,10 @@ class Visitor(ast.NodeTransformer):
 
         # case where node's parent is an AnnAssign
         elif isinstance(node, ast.Name):
-            if isinstance(node.parent, ast.AnnAssign):  # type: ignore
+            alias = self.fun_globals.get(node.id, None)
+            if is_annotated(alias):
+                unit = alias.__metadata__[0]
+            elif isinstance(node.parent, ast.AnnAssign):  # type: ignore
                 unit = self.get_node_unit(node).unit
 
         return unit  # type: ignore
@@ -242,17 +263,17 @@ class Visitor(ast.NodeTransformer):
             coherence.
 
         """
-        if (
-            received_unit != expected_unit
-            and "dimensionless"
-            not in (
-                received_unit,
-                expected_unit,
-            )
-            and received_unit is not None
+        if not isinstance(expected_unit, str) or not isinstance(
+            received_unit, str
+        ):
+            return received_node
+
+        if received_unit != expected_unit and "dimensionless" not in (
+            received_unit,
+            expected_unit,
         ):
             received_pint_unit = pint.Unit(received_unit)
-            expected_pint_unit = pint.Unit(expected_unit)  # ty: ignore[invalid-argument-type]
+            expected_pint_unit = pint.Unit(expected_unit)
             if received_pint_unit.is_compatible_with(expected_pint_unit):
                 Q_ = self.ureg.Quantity
                 r0 = Q_(0, received_unit)
@@ -353,31 +374,41 @@ class Visitor(ast.NodeTransformer):
             - Optional dict of annotations
         """
 
-        if (fun := self.get_func(name, module)) is not None:
-            if annotations := getattr(fun, "__annotations__", None):
-                globals = list(self.impunity_func.values())[-1].__globals__  # ty: ignore[missing-attribute]
-                locals = fun.__globals__  # type: ignore
-                annotations = {
-                    k: v if not isinstance(v, str) else eval(v, globals, locals)
-                    for k, v in annotations.items()
-                }
-                return cast(Dict[str, Any], annotations)
-            # from nested function
-            elif isinstance(fun, ast.FunctionDef):
-                pass
-                # TODO
+        fun = self.get_func(name, module)
+        # TODO nested functions are registered as ast.FunctionDef
+        if fun is None or isinstance(fun, ast.FunctionDef):
+            return None
 
-        elif callable(name):
-            if annotations := getattr(name, "__annotations__", None):
-                globals = list(self.impunity_func.values())[-1].__globals__  # ty: ignore[missing-attribute]
-                locals = name.__globals__  # type: ignore
-                annotations = {
-                    k: v if not isinstance(v, str) else eval(v, globals, locals)
-                    for k, v in annotations.items()
-                }
-                return cast(Dict[str, Any], annotations)
+        annotations = getattr(fun, "__annotations__", None)
+        if not annotations:
+            return None
+        return {
+            k: self.evaluate_annotation(v, fun) if isinstance(v, str) else v
+            for k, v in annotations.items()
+        }
 
-        return None
+    def evaluate_annotation(self, annotation: str, fun: Any) -> Any:
+        """Evaluate a string annotation: it is either the source code of the
+        annotation (from __future__ import annotations) or directly a unit.
+
+        Returns None if the annotation is neither.
+        """
+        try:
+            value = eval(annotation, fun.__globals__)
+        except Exception:
+            value = None
+        if is_annotated(value) or isinstance(value, (str, type)):
+            return value
+        if hasattr(value, "__args__"):  # Tuple[...]
+            return value
+        return annotation if self.is_unit(annotation) else None
+
+    def is_unit(self, unit: str) -> bool:
+        try:
+            pint.Unit(unit)
+        except Exception:
+            return False
+        return True
 
     def visit_ClassDef(self, node: ast.ClassDef) -> ast.ClassDef:
         """Method called by the visitor if the visited node is
@@ -488,7 +519,9 @@ class Visitor(ast.NodeTransformer):
         if isinstance(node, ast.Attribute):
             return QuantityNode(node, self.vars[node.attr])
         if isinstance(node, ast.Subscript):
-            return QuantityNode(node, self.get_node_unit(node.value).unit)
+            value = self.get_node_unit(node.value)
+            node.value = cast(ast.expr, value.node)
+            return QuantityNode(node, value.unit)
         elif isinstance(node, ast.Tuple):
             elems = list(map(self.get_node_unit, node.elts))
             if len(elems) == 1:
@@ -509,6 +542,7 @@ class Visitor(ast.NodeTransformer):
                     + "lists are not supported by impunity "
                     + "(but numpy arrays are)"
                 )
+            node = cast(ast.List, self.generic_visit(node))
             return QuantityNode(node, "dimensionless")
 
         elif isinstance(node, ast.Set):
@@ -580,10 +614,11 @@ class Visitor(ast.NodeTransformer):
 
             if left.unit is None or right.unit is None:
                 new_node = ast.BinOp(left.node, node.op, right.node)  # type: ignore
-                return QuantityNode(
-                    ast.copy_location(new_node, node),
-                    left.unit if left.unit is not None else right.unit,
-                )
+                unit = left.unit if left.unit is not None else right.unit
+                if left.unit is None and isinstance(right.unit, str):
+                    if isinstance(node.op, ast.Div):
+                        unit = quotient(None, right.unit)
+                return QuantityNode(ast.copy_location(new_node, node), unit)
 
             if is_annotated(left.unit):
                 left.unit = left.unit.__metadata__[0]
@@ -614,7 +649,7 @@ class Visitor(ast.NodeTransformer):
                 unit = (
                     f"{left.unit}*{right.unit}"
                     if isinstance(node.op, ast.Mult)
-                    else f"{left.unit}/{right.unit}"
+                    else quotient(left.unit, right.unit)
                 )
                 return QuantityNode(ast.copy_location(new_node, node), unit)
 
@@ -735,7 +770,7 @@ class Visitor(ast.NodeTransformer):
             orelse = self.get_node_unit(node.orelse)
 
             new_node = ast.IfExp(
-                test=node.test,
+                test=cast(ast.expr, self.visit(node.test)),
                 body=body.node,  # type: ignore
                 orelse=orelse.node,  # type: ignore
             )
@@ -754,85 +789,35 @@ class Visitor(ast.NodeTransformer):
 
         elif isinstance(node, ast.Call):
             node = cast(ast.Call, self.generic_visit(node))
-            if isinstance(node.func, ast.Name):
-                id_ = node.func.id
-                module = None
-            elif isinstance(node.func, ast.Attribute):
-                res = split_attribute(node.func)
-                id_ = res["suffix"]
-                module = res["prefix"]
-
+            id_, module = call_target(node)
             signature = self.get_annotations(id_, module)
 
-            new_args = []
-            offset = 0
-
-            # if not a known impunity function or no return signature
-            if (
-                signature is None
-                or not signature
-                or list(signature.items())[-1][0] != "return"
-            ):
+            if not signature:
                 return QuantityNode(node, None)
-            else:
-                fun_signature = list(signature.items())[:-1]
-                return_signature = list(signature.items())[-1]
 
-                for i, arg in enumerate(node.args):
-                    expected = fun_signature[i + offset][1]
-                    if fun_signature[i][0] == "self":
-                        offset = 1
-                    if is_annotated(expected):
-                        expected = expected.__metadata__[0]
-
-                    msg = (
-                        self.fun_header(node)
-                        + f"Function {id_} expected unit "
-                        + f"{expected} but received unitless quantity"
-                    )
-
-                    if (received := self.get_node_unit(arg)).unit is None:
-                        if expected is not inspect._empty:
-                            if not self.ignore_warnings:
-                                _log.warning(msg)
-                        new_args.append(arg)
-                        continue
-
-                    received.unit = (
-                        received.unit.__metadata__[0]
-                        if is_annotated(received.unit)
-                        else received.unit
-                    )
-
-                    assert received.node is not None
-                    new_arg = self.node_convert(
-                        expected, received.unit, received.node
-                    )
-                    new_args.append(new_arg)
-
-            new_node = (
-                node
-                if not new_args
-                else ast.Call(
-                    func=node.func,
-                    args=new_args,
-                    keywords=node.keywords,
-                )
+            new_node = self.convert_arguments(
+                node, id_, module, signature, warn_unitless=True
             )
 
-            return_unit = (
-                return_signature[1].__metadata__[0]
-                if is_annotated(return_signature[1])
-                else return_signature[1]
-            )
+            return_unit = signature.get("return", None)
+            if is_annotated(return_unit):
+                return_unit = return_unit.__metadata__[0]
+            elif not isinstance(return_unit, str) and not hasattr(
+                return_unit, "__args__"
+            ):
+                return_unit = None  # regular type, without a unit
 
-            return QuantityNode(ast.copy_location(new_node, node), return_unit)
+            return QuantityNode(new_node, return_unit)
 
         elif isinstance(node, ast.Attribute):
             if isinstance(node.value, ast.Name):
                 if node.value.id == "self":
                     return QuantityNode(node, self.class_attr[node.attr])
             return QuantityNode(node, None)
+
+        elif node is not None:
+            # unknown unit, but there may be calls to check in there
+            return QuantityNode(cast(ast.expr, self.visit(node)), None)
 
         else:
             return QuantityNode(node, None)
@@ -846,81 +831,80 @@ class Visitor(ast.NodeTransformer):
 
         """
 
-        if isinstance(node.func, ast.Name):
-            fun_id = node.func.id
-        elif isinstance(node.func, ast.Attribute):
-            res = split_attribute(node.func)
-            fun_id = res["prefix"] + "." + res["suffix"]
+        # the arguments may contain other calls
+        node = cast(ast.Call, self.generic_visit(node))
+        name, module = call_target(node)
+        signature = self.get_annotations(name, module)
+        if not signature:
+            return node
+        return self.convert_arguments(node, name, module, signature)
 
-        if fun_id in __builtins__.keys():
-            node = self.generic_visit(node)  # type: ignore
+    def convert_arguments(
+        self,
+        node: ast.Call,
+        name: str,
+        module: None | str,
+        signature: Dict[str, Any],
+        warn_unitless: bool = False,
+    ) -> ast.Call:
+        """Check the arguments of a call to a function known by impunity, and
+        convert them to the units in its signature."""
+
+        if getattr(node, "converted", False):
+            # nested calls may be visited more than once
             return node
 
-        # parameters = inspect.getfullargspec(self.fun_globals[
-        # node.func.id])
-        signature = self.get_annotations(fun_id)
+        def convert(param: str, arg: ast.expr) -> ast.expr:
+            expected = signature.get(param, None)
+            if is_annotated(expected):
+                expected = expected.__metadata__[0]
+            received = self.get_node_unit(arg)
+            if is_annotated(received.unit):
+                received.unit = received.unit.__metadata__[0]
+            if (
+                received.unit is None
+                and isinstance(expected, str)
+                and warn_unitless
+                and not self.ignore_warnings
+            ):
+                _log.warning(
+                    self.fun_header(node)
+                    + f"Function {name} expected unit "
+                    + f"{expected} but received unitless quantity"
+                )
+            assert received.node is not None
+            return self.node_convert(expected, received.unit, received.node)
 
-        new_args: list[ast.BinOp | ast.expr] = []
-        new_keywords: list[ast.BinOp | ast.expr] = []
-        if node.args or node.keywords:
-            if signature:
-                fun_signature = list(signature.items())[:-1]
-            else:
-                return node
-            for i, arg in enumerate(node.args):
-                if (received := self.get_node_unit(arg)).unit != (
-                    expected := fun_signature[i][1]
-                ):
-                    if is_annotated(expected):
-                        expected = expected.__metadata__[0]
-                    assert received.node is not None
-                    new_arg = self.node_convert(
-                        expected, received.unit, received.node
-                    )
-                    new_args.append(new_arg)
-                else:
-                    new_args.append(arg)
+        fun = cast(Callable[..., Any], self.get_func(name, module))
+        positional = [
+            param.name
+            for param in inspect.signature(fun).parameters.values()
+            if param.kind
+            in (param.POSITIONAL_ONLY, param.POSITIONAL_OR_KEYWORD)
+        ]
 
-            for keyword in node.keywords:
-                if keyword.arg:
-                    if (received := self.get_node_unit(keyword.value)) != (
-                        expected := signature[keyword.arg]
-                    ):
-                        if is_annotated(expected):
-                            x = expected.__metadata__[0]
-                            expected = x
-                        if not (
-                            isinstance(expected, str)
-                            and isinstance(received.unit, str)
-                        ):
-                            # TODO To avoid annoying typing for now
-                            return node
+        new_args = list(node.args)
+        for i, (param, arg) in enumerate(zip(positional, node.args)):
+            if isinstance(arg, ast.Starred):
+                break  # the next positions are unknown
+            new_args[i] = convert(param, arg)
 
-                        assert received.node is not None
-                        new_value = self.node_convert(
-                            expected, received.unit, received.node
-                        )
-
-                        new_keyword = cast(
-                            ast.expr,
-                            ast.keyword(
-                                keyword.arg,
-                                new_value,
-                            ),
-                        )
-
-                        new_keywords.append(new_keyword)
-
-        if new_args or new_keywords:
-            new_node = ast.Call(
-                func=node.func,
-                args=new_args,
-                keywords=new_keywords,  # type: ignore
+        new_keywords = [
+            ast.copy_location(
+                ast.keyword(keyword.arg, convert(keyword.arg, keyword.value)),
+                keyword,
             )
+            if keyword.arg is not None
+            else keyword
+            for keyword in node.keywords
+        ]
 
-            return ast.copy_location(new_node, node)
-
-        return node
+        new_node = ast.copy_location(
+            ast.Call(func=node.func, args=new_args, keywords=new_keywords),
+            node,
+        )
+        new_node.converted = True  # type: ignore
+        return new_node
 
     def visit_AnnAssign(self, node: ast.AnnAssign) -> ast.AnnAssign:
         """Method called by the visitor if the visited node is an
@@ -1037,6 +1021,7 @@ class Visitor(ast.NodeTransformer):
                 for target in node.targets:
                     if isinstance(target, ast.Name):
                         self.vars.pop(target.id, None)
+            node.value = cast(ast.expr, value.node)
             return node
         if value.node != node.value:
             new_node = ast.Assign(
@@ -1086,6 +1071,42 @@ class Visitor(ast.NodeTransformer):
                     if target.value.id == "self":
                         self.class_attr[target.attr] = value.unit
 
+        return ast.copy_location(new_node, node)
+
+    def visit_AugAssign(self, node: ast.AugAssign) -> ast.AugAssign:
+        """Method called by the visitor if the visited node is an augmented
+        assignment, e.g. a += b.
+        Checks the units in the node and returns it eventually modified.
+
+        Args:
+            node (ast.AugAssign): input node
+
+        """
+        target = self.get_node_unit(node.target).unit
+        value = self.get_node_unit(node.value)
+        if is_annotated(value.unit):
+            value.unit = value.unit.__metadata__[0]
+
+        assert value.node is not None
+        new_value: ast.expr = value.node
+        if isinstance(node.op, (ast.Add, ast.Sub)):
+            new_value = self.node_convert(target, value.unit, value.node)
+        elif isinstance(node.op, (ast.Mult, ast.Div)):
+            if (
+                isinstance(target, str)
+                and isinstance(value.unit, str)
+                and not pint.Unit(value.unit).dimensionless
+                and not self.ignore_warnings
+            ):
+                _log.warning(
+                    self.fun_header(node)
+                    + f"Multiplying or dividing by {value.unit} in place "
+                    + f"changes the unit of a variable in {target}."
+                )
+
+        new_node = ast.AugAssign(
+            target=node.target, op=node.op, value=new_value
+        )
         return ast.copy_location(new_node, node)
 
     def visit_Return(self, node: ast.Return) -> ast.Return:
