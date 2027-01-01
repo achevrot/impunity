@@ -766,6 +766,9 @@ class Visitor(ast.NodeTransformer):
                     left.unit if left.unit is not None else right.unit,
                 )
 
+            if self.is_absolute(left.unit) or self.is_absolute(right.unit):
+                return self.temperatures(node, left, right)
+
             if pint.Unit(left.unit).is_compatible_with(pint.Unit(right.unit)):
                 conv_value = pint.Unit(left.unit).from_(pint.Unit(right.unit)).m
                 new_node = ast.BinOp(
@@ -809,6 +812,16 @@ class Visitor(ast.NodeTransformer):
 
             if is_annotated(right.unit):
                 right.unit = right.unit.__metadata__[0]
+
+            if self.is_absolute(left.unit) or self.is_absolute(right.unit):
+                if not self.ignore_warnings:
+                    _log.warning(
+                        self.fun_header(node)
+                        + f"Values in {left.unit} and {right.unit} cannot be "
+                        + "multiplied or divided: convert them to kelvins"
+                    )
+                new_node = ast.BinOp(left.node, node.op, right.node)  # type: ignore
+                return QuantityNode(ast.copy_location(new_node, node), None)
 
             if pint.Unit(left.unit).is_compatible_with(pint.Unit(right.unit)):
                 conv_value = pint.Unit(left.unit).from_(pint.Unit(right.unit)).m
@@ -999,6 +1012,62 @@ class Visitor(ast.NodeTransformer):
 
         else:
             return QuantityNode(node, None)
+
+    def is_absolute(self, unit: Unit) -> bool:
+        """Is zero not really zero, as for degC?"""
+        if not isinstance(unit, str):
+            return False
+        try:
+            return self.ureg.Quantity(0, unit).to_root_units().m != 0
+        except pint.PintError:
+            return False
+
+    def temperatures(
+        self, node: ast.BinOp, left: QuantityNode, right: QuantityNode
+    ) -> QuantityNode:
+        """Addition or subtraction with temperatures such as 20 degC.
+
+        - degC - degC is a difference, in delta_degC;
+        - degC + K and degC - K: the second one is a difference;
+        - K + degC and K - degC: the second one is converted to K.
+        """
+        assert left.node is not None and right.node is not None
+        first, second = cast(str, left.unit), cast(str, right.unit)
+        value, other = left.node, right.node
+        unit: Optional[str] = first
+        expected = first
+        if not pint.Unit(first).is_compatible_with(pint.Unit(second)):
+            unit = None
+        elif self.is_absolute(first):
+            delta = f"delta_{pint.Unit(first)}"
+            if not self.is_absolute(second):
+                expected = delta
+            elif isinstance(node.op, ast.Sub):
+                unit = delta
+            else:
+                unit = None
+        elif isinstance(node.op, ast.Add) and str(pint.Unit(first)).startswith(
+            "delta_"
+        ):
+            # 5 delta_degC + 20 degC
+            unit = expected = second
+            delta = f"delta_{pint.Unit(second)}"
+            value = self.node_convert(delta, first, value)
+
+        if unit is None:
+            if not self.ignore_warnings:
+                operation = (
+                    "added" if isinstance(node.op, ast.Add) else "subtracted"
+                )
+                _log.warning(
+                    self.fun_header(node)
+                    + f"Values in {first} and {second} cannot be "
+                    + operation
+                )
+        else:
+            other = self.node_convert(expected, second, other)
+        new_node = ast.BinOp(value, node.op, other)
+        return QuantityNode(ast.copy_location(new_node, node), unit)
 
     def visit_Call(self, node: ast.Call) -> ast.Call:
         """Method called by the visitor if the visited node is a Call node.
@@ -1279,6 +1348,16 @@ class Visitor(ast.NodeTransformer):
         assert value.node is not None
         new_value: ast.expr = value.node
         if isinstance(node.op, (ast.Add, ast.Sub)):
+            absolute = isinstance(target, str) and self.is_absolute(target)
+            if absolute and not self.is_absolute(value.unit):
+                # the value is a difference of temperatures
+                target = f"delta_{pint.Unit(target)}"
+            elif absolute and not self.ignore_warnings:
+                _log.warning(
+                    self.fun_header(node)
+                    + f"Values in {target} and {value.unit} cannot be added "
+                    + "or subtracted in place"
+                )
             new_value = self.node_convert(target, value.unit, value.node)
         elif isinstance(node.op, (ast.Mult, ast.Div)):
             if (

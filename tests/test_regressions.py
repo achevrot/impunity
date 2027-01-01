@@ -12,6 +12,10 @@ meter = Annotated[Any, "m"]
 foot = Annotated[Any, "ft"]
 second = Annotated[Any, "s"]
 
+celsius = Annotated[Any, "degC"]
+fahrenheit = Annotated[Any, "degF"]
+kelvin = Annotated[Any, "K"]
+
 ALTITUDE: meter = 304.8
 
 
@@ -345,6 +349,59 @@ class Regressions(unittest.TestCase):
                     return self.unknown + h
 
         self.assertIn("self.unknown is unknown, assumed in ft", cm.output[0])
+
+    def test_temperatures(self) -> None:
+        @impunity
+        def minus(a: celsius, b: celsius) -> kelvin:
+            return a - b
+
+        @impunity
+        def minus_mixed(a: celsius, b: fahrenheit) -> kelvin:
+            return a - b
+
+        @impunity
+        def plus(a: celsius, b: kelvin) -> kelvin:
+            return a + b
+
+        @impunity
+        def absolute(a: kelvin, b: celsius) -> kelvin:
+            return a - b
+
+        @impunity
+        def delta(a: Annotated[Any, "delta_degC"], b: celsius) -> celsius:
+            return a + b
+
+        @impunity
+        def augmented(a: celsius, b: kelvin) -> celsius:
+            a += b
+            return a
+
+        self.assertAlmostEqual(minus(20, 15), 5)
+        self.assertAlmostEqual(minus_mixed(20, 50), 10)
+        self.assertAlmostEqual(plus(20, 5), 298.15)
+        self.assertAlmostEqual(absolute(300, 20), 6.85)
+        self.assertAlmostEqual(delta(5, 20), 25)
+        self.assertAlmostEqual(augmented(20, 5), 25)
+
+    def test_invalid_temperatures(self) -> None:
+        with self.assertLogs("impunity.visitor", level="WARNING") as cm:
+
+            @impunity
+            def f(a: celsius, b: celsius) -> Any:
+                return a + b
+
+            @impunity
+            def g(a: celsius, b: kelvin) -> Any:
+                return a / b
+
+            @impunity
+            def h(a: celsius, b: celsius) -> Any:
+                a -= b
+                return a
+
+        self.assertEqual(len(cm.output), 3)
+        self.assertEqual(f(1, 2), 3)
+        self.assertEqual(g(1, 2), 0.5)
 
 
 if __name__ == "__main__":
