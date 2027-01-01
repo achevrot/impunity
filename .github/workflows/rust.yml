@@ -40,4 +40,4 @@ jobs:
         shell: bash
         run: |
           cargo build --release --locked
-          uv run --python 3.14 pytest tests/test_checker.py -rs
+          uv run --python 3.14 pytest tests/test_checker.py tests/test_docs.py -rs

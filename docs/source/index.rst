@@ -81,6 +81,7 @@ No additional runtime overhead
    user_guide/decorator_guide
    user_guide/examples
    user_guide/decorator_options
+   user_guide/checker
    unit_guideline
 
 .. toctree::

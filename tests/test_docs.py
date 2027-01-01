@@ -2,6 +2,8 @@
 
 The result of `print(...)  # 1.3048` is compared with the comment, and each
 comment `# Warning: text` must match a warning of the decorator, in order.
+
+The output of the checker is compared with its documentation too.
 """
 
 import ast
@@ -9,6 +11,7 @@ import contextlib
 import importlib
 import io
 import re
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -18,6 +21,8 @@ from typing import Any
 
 import numpy as np
 
+from .test_checker import CHECKER
+
 DOCS = Path(__file__).parent.parent / "docs" / "source"
 
 BLOCK = re.compile(
@@ -25,6 +30,9 @@ BLOCK = re.compile(
     r"(?:    :caption: (?P<caption>\S+)\n)?"
     r"\n(?P<code>(?:(?:    .*)?\n)+)",
     re.MULTILINE,
+)
+OUTPUT = re.compile(
+    r"^\.\. code-block:: text\n\n(?P<text>(?:(?:    .*)?\n)+)", re.MULTILINE
 )
 TITLE = re.compile(r"^(.+)\n[-=]{3,}$", re.MULTILINE)
 
@@ -114,6 +122,34 @@ class Documentation(unittest.TestCase):
         for title, code, files in examples:
             with self.subTest(title):
                 self.run_section(code, files)
+
+    @unittest.skipUnless(CHECKER.exists(), "the checker is not compiled")
+    def test_checker(self) -> None:
+        text = (DOCS / "user_guide" / "checker.rst").read_text(encoding="utf-8")
+        outputs = list(OUTPUT.finditer(text))
+        self.assertGreater(len(outputs), 5)
+        start = 0
+        for output in outputs:
+            # the last file before the output is checked
+            blocks = list(BLOCK.finditer(text, start, output.start()))
+            title = TITLE.findall(text, start, output.start())[-1]
+            start = output.end()
+            with self.subTest(title), tempfile.TemporaryDirectory() as folder:
+                for block in blocks:
+                    path = Path(folder) / block["caption"]
+                    path.write_text(
+                        textwrap.dedent(block["code"]), encoding="utf-8"
+                    )
+                options = ["--strict"] if "--strict" in title else []
+                process = subprocess.run(
+                    [CHECKER, "--color", "never", *options, path.name],
+                    cwd=folder,
+                    capture_output=True,
+                    encoding="utf-8",
+                )
+                expected = textwrap.dedent(output["text"]).strip()
+                received = process.stdout + process.stderr
+                self.assertEqual(received.strip(), expected)
 
 
 if __name__ == "__main__":
