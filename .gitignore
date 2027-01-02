@@ -4,3 +4,5 @@ docs/build
 .coverage
 .vscode/
 dist/
+target/
+__pycache__/

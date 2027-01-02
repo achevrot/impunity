@@ -1,0 +1,43 @@
+name: rust
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checker:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - "ubuntu-latest"
+          - "macos-latest"
+          - "windows-latest"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Style checking
+        if: ${{ matrix.os == 'ubuntu-latest' }}
+        run: |
+          cargo fmt --check
+          cargo clippy --release --locked --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --release --locked
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Compare with the decorator
+        shell: bash
+        run: |
+          cargo build --release --locked
+          uv run --python 3.14 pytest tests/test_checker.py tests/test_docs.py -rs

@@ -84,6 +84,17 @@ Full documentation available at [achevrot.github.io/impunity](https://achevrot.g
       pass
   ```
 
+## Static checker
+
+A second tool reads the code without running it, and finds the mistakes that the decorator cannot fix: comparisons between feet and meters, `np.sin` of degrees, functions without the decorator... It is written in Rust, in the same repository:
+
+```sh
+cargo build --release
+target/release/impunity path/to/project/src
+```
+
+Errors are red. Warnings are yellow, where `@impunity` converts the value. See the [documentation](https://achevrot.github.io/impunity/user_guide/checker.html).
+
 ## Compatibility with type checkers
 
 Types can be used with the `Annotated` keyword, which carries the unit next to the type:
