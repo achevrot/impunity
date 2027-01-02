@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
+from math import isclose
 from typing import Any, Optional
 
 import pint
@@ -51,12 +52,32 @@ def get_conversion(
 
     The default registry is the application registry of Pint. Conversions are
     computed once for each pair of units and each registry.
+
+    Logarithmic units, e.g. from dBm to mW, raise a ``ValueError``: there is no
+    such scale and offset, but ``convert`` works.
     """
 
     if registry is None:
         # the registry itself: the user may replace it
         registry = pint.get_application_registry().get()
-    return _get_conversion(source_unit, target_unit, registry)
+    conversion = _get_conversion(source_unit, target_unit, registry)
+    if conversion is None:
+        raise ValueError(
+            f"the conversion from {source_unit} to {target_unit} is not linear"
+        )
+    return conversion
+
+
+def is_linear(
+    source_unit: str, target_unit: str, registry: UnitRegistry
+) -> bool:
+    """Is it a scale and an offset? It is not the case from dBm to mW."""
+    # not with 0, which has no logarithm
+    one, two, four = (
+        float(registry.Quantity(x, source_unit).to(target_unit).magnitude)
+        for x in (1.0, 2.0, 4.0)
+    )
+    return isclose(four - two, 2 * (two - one), rel_tol=1e-6)
 
 
 @lru_cache(maxsize=1024)
@@ -64,7 +85,8 @@ def _get_conversion(
     source_unit: Optional[str],
     target_unit: Optional[str],
     registry: UnitRegistry,
-) -> Conversion:
+) -> Optional[Conversion]:
+    """The conversion, or None if it is not linear"""
     if source_unit == target_unit:
         unit = source_unit or "dimensionless"
         return Conversion(unit, unit, 1.0, 0.0)
@@ -77,6 +99,9 @@ def _get_conversion(
 
     if not source.is_compatible_with(target):
         raise pint.DimensionalityError(source_unit, target_unit)
+
+    if not is_linear(source_unit, target_unit, registry):
+        return None
 
     quantity = registry.Quantity
     zero = quantity(0, source_unit).to(target_unit).magnitude
@@ -99,13 +124,17 @@ def convert_value(
     This helper is intended for codebases that use the future analyzer without
     AST rewriting. The analyzer can prove that an explicit conversion is needed;
     user code can then call this function directly.
+
+    Logarithmic units such as dBm are converted by Pint itself.
     """
 
-    return get_conversion(
-        source_unit,
-        target_unit,
-        registry=registry,
-    ).apply(value)
+    if registry is None:
+        registry = pint.get_application_registry().get()
+    conversion = _get_conversion(source_unit, target_unit, registry)
+    if conversion is None:
+        quantity = registry.Quantity(value, source_unit)
+        return quantity.to(target_unit).magnitude
+    return conversion.apply(value)
 
 
 # Short alias for user code.  This keeps explicit conversions readable:

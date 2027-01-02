@@ -22,6 +22,7 @@ from typing import (
 import pint
 from typing_extensions import Annotated, Protocol, TypedDict, TypeGuard
 
+from .converters import is_linear
 from .quantityNode import QuantityNode, Unit
 
 # annotation_node = Union[ast.Subscript, ast.Name, ast.Constant]
@@ -408,6 +409,18 @@ class Visitor(ast.NodeTransformer):
         ):
             return received_node
 
+        if received_unit != expected_unit and not self.is_convertible(
+            received_unit, expected_unit
+        ):
+            if not self.ignore_warnings:
+                _log.warning(
+                    self.fun_header(received_node)
+                    + f"The conversion from {received_unit} to {expected_unit} "
+                    + "is not linear and is not done by impunity: use "
+                    + "impunity.convert"
+                )
+            return received_node
+
         if received_unit != expected_unit and "dimensionless" not in (
             received_unit,
             expected_unit,
@@ -426,6 +439,9 @@ class Visitor(ast.NodeTransformer):
 
                 if r0.m == e0.m:
                     conv_value = expected_pint_unit.from_(received_pint_unit).m
+                    if not isinstance(conv_value, int):
+                        # Pint uses NumPy for logarithmic units
+                        conv_value = float(conv_value)
 
                     if conv_value == 1:
                         new_node = received_node
@@ -447,7 +463,7 @@ class Visitor(ast.NodeTransformer):
                     new_node = ast.BinOp(
                         received_node,
                         ast.Add(),
-                        ast.Constant(conv_value),
+                        ast.Constant(float(conv_value)),
                     )
 
                 elif isclose(10 * (e1.m - e0.m) + e0.m, e10.m):
@@ -455,13 +471,13 @@ class Visitor(ast.NodeTransformer):
                         ast.BinOp(
                             received_node,
                             ast.Mult(),
-                            ast.Constant((e1.m - e0.m)),
+                            ast.Constant(float(e1.m - e0.m)),
                         ),
                         ast.Add(),
-                        ast.Constant(e0.m),
+                        ast.Constant(float(e0.m)),
                     )
                 else:
-                    new_node = received_node  # log
+                    new_node = received_node
 
             else:
                 if not self.ignore_warnings:
@@ -926,10 +942,15 @@ class Visitor(ast.NodeTransformer):
 
             if self.is_absolute(left.unit) or self.is_absolute(right.unit):
                 if not self.ignore_warnings:
+                    advice = "kelvins"
+                    if self.is_logarithmic(left.unit) or self.is_logarithmic(
+                        right.unit
+                    ):
+                        advice = "a linear unit"
                     _log.warning(
                         self.fun_header(node)
                         + f"Values in {left.unit} and {right.unit} cannot be "
-                        + "multiplied or divided: convert them to kelvins"
+                        + f"multiplied or divided: convert them to {advice}"
                     )
                 new_node = ast.BinOp(left.node, node.op, right.node)  # type: ignore
                 return QuantityNode(ast.copy_location(new_node, node), None)
@@ -1140,6 +1161,43 @@ class Visitor(ast.NodeTransformer):
         except pint.PintError:
             return False
 
+    def is_logarithmic(self, unit: Unit) -> bool:
+        """Is it a unit such as dB or dBm?"""
+        if not isinstance(unit, str) or not self.is_absolute(unit):
+            return False
+        base = str(self.ureg.Quantity(1, unit).to_root_units().units)
+        return not is_linear(unit, base, self.ureg.get())
+
+    def is_convertible(self, received: str, expected: str) -> bool:
+        """False between logarithmic and linear units, e.g. from dBm to mW."""
+        if not (self.is_absolute(received) or self.is_absolute(expected)):
+            return True
+        if not pint.Unit(received).is_compatible_with(pint.Unit(expected)):
+            return True  # there is another warning
+        return is_linear(received, expected, self.ureg.get())
+
+    def levels(
+        self, operator: ast.operator, first: str, second: str
+    ) -> tuple[Optional[str], str]:
+        """Unit of a sum with logarithmic units, and expected unit of the
+        second term. The unit is None if the sum has no meaning.
+
+        - dB + dB is in dB, and dBm + dB in dBm;
+        - dBm - dBm is a ratio, in dB;
+        - dBm + dBm, or dBm + mW, are not sums of powers.
+        """
+        if not (self.is_logarithmic(first) and self.is_logarithmic(second)):
+            return None, second
+        level = not pint.Unit(first).dimensionless
+        other_level = not pint.Unit(second).dimensionless
+        if not other_level:
+            return first, "dB" if level else first
+        if isinstance(operator, ast.Add):
+            return (None if level else second), second
+        if level and pint.Unit(first).is_compatible_with(pint.Unit(second)):
+            return "dB", first
+        return None, second
+
     def temperatures(
         self, node: ast.BinOp, left: QuantityNode, right: QuantityNode
     ) -> QuantityNode:
@@ -1148,13 +1206,20 @@ class Visitor(ast.NodeTransformer):
         - degC - degC is a difference, in delta_degC;
         - degC + K and degC - K: the second one is a difference;
         - K + degC and K - degC: the second one is converted to K.
+
+        Logarithmic units are not absolute values either: see `levels`.
         """
         assert left.node is not None and right.node is not None
         first, second = cast(str, left.unit), cast(str, right.unit)
         value, other = left.node, right.node
         unit: Optional[str] = first
         expected = first
-        if not pint.Unit(first).is_compatible_with(pint.Unit(second)):
+        if self.is_logarithmic(first) or self.is_logarithmic(second):
+            unit, expected = self.levels(node.op, first, second)
+            if unit == second and expected == second:
+                # dB + dBm
+                value = self.node_convert("dB", first, value)
+        elif not pint.Unit(first).is_compatible_with(pint.Unit(second)):
             unit = None
         elif self.is_absolute(first):
             delta = f"delta_{pint.Unit(first)}"
@@ -1476,7 +1541,26 @@ class Visitor(ast.NodeTransformer):
         new_value: ast.expr = value.node
         if isinstance(node.op, (ast.Add, ast.Sub)):
             absolute = isinstance(target, str) and self.is_absolute(target)
-            if absolute and not self.is_absolute(value.unit):
+            if (
+                isinstance(target, str)
+                and isinstance(value.unit, str)
+                and (
+                    self.is_logarithmic(target)
+                    or self.is_logarithmic(value.unit)
+                )
+            ):
+                unit, expected = self.levels(node.op, target, value.unit)
+                if unit == target:
+                    target = expected
+                else:
+                    if not self.ignore_warnings:
+                        _log.warning(
+                            self.fun_header(node)
+                            + f"Values in {target} and {value.unit} cannot be "
+                            + "added or subtracted in place"
+                        )
+                    target = None
+            elif target and absolute and not self.is_absolute(value.unit):
                 # the value is a difference of temperatures
                 target = f"delta_{pint.Unit(target)}"
             elif absolute and not self.ignore_warnings:

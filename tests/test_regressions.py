@@ -23,6 +23,13 @@ celsius = Annotated[Any, "degC"]
 fahrenheit = Annotated[Any, "degF"]
 kelvin = Annotated[Any, "K"]
 
+dbm = Annotated[Any, "dBm"]
+dbw = Annotated[Any, "dBW"]
+decibel = Annotated[Any, "dB"]
+neper = Annotated[Any, "Np"]
+milliwatt = Annotated[Any, "mW"]
+ratio = Annotated[Any, "dimensionless"]
+
 ALTITUDE: meter = 304.8
 
 
@@ -547,6 +554,82 @@ assert count() == 1, "there are several registries"
             return d
 
         self.assertEqual(f(2), 1.5)
+
+    def test_logarithmic_units(self) -> None:
+        with self.assertNoLogs("impunity.visitor", level="WARNING"):
+
+            @impunity
+            def level(power: dbw) -> dbm:
+                return power
+
+            @impunity
+            def budget(power: dbm, gain: decibel, loss: neper) -> dbm:
+                return power + gain - loss
+
+            @impunity
+            def reverse(gain: neper, power: dbm) -> dbm:
+                return gain + power
+
+            @impunity
+            def gains(first: decibel, second: neper) -> decibel:
+                return first + second
+
+            @impunity
+            def difference(first: dbm, second: dbw) -> decibel:
+                return first - second
+
+            @impunity
+            def in_place(power: dbm, loss: neper) -> dbm:
+                power -= loss
+                return power
+
+        neper_in_db = 8.685889638
+        self.assertAlmostEqual(level(10), 40)
+        self.assertAlmostEqual(budget(10, 3, 1), 13 - neper_in_db)
+        self.assertAlmostEqual(reverse(1, 10), 10 + neper_in_db)
+        self.assertAlmostEqual(gains(3, 1), 3 + neper_in_db)
+        self.assertAlmostEqual(difference(40, 1), 9)
+        self.assertAlmostEqual(in_place(10, 1), 10 - neper_in_db)
+
+    def test_logarithmic_units_not_converted(self) -> None:
+        def to_linear(power: dbm) -> milliwatt:
+            return power
+
+        def to_level(power: milliwatt) -> dbm:
+            return power
+
+        def to_ratio(gain: decibel) -> ratio:
+            return gain
+
+        def from_ratio(first: milliwatt, second: milliwatt) -> decibel:
+            return first / second
+
+        def sum_of_levels(first: dbm, second: dbm) -> Any:
+            return first + second
+
+        def mixed(first: milliwatt, second: dbm) -> Any:
+            return first + second
+
+        def mixed_in_place(first: milliwatt, second: dbm) -> Any:
+            first += second
+            return first
+
+        for function, message, expected in (
+            (to_linear, "from dBm to mW is not linear", 6),
+            (to_level, "from mW to dBm is not linear", 6),
+            (to_ratio, "from dB to dimensionless is not linear", 6),
+            (from_ratio, "from dimensionless to dB is not linear", 3),
+            (sum_of_levels, "Values in dBm and dBm cannot be added", 8),
+            (mixed, "Values in mW and dBm cannot be added", 8),
+            (mixed_in_place, "Values in mW and dBm cannot be added", 8),
+        ):
+            with self.subTest(function.__name__):
+                with self.assertLogs("impunity.visitor", "WARNING") as cm:
+                    impunity(function)
+                self.assertEqual(len(cm.output), 1)
+                self.assertIn(message, cm.output[0])
+                args = [6, 2][: function.__code__.co_argcount]
+                self.assertEqual(function(*args), expected)
 
 
 if __name__ == "__main__":

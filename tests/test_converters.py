@@ -5,6 +5,7 @@ from unittest import mock
 
 import pint
 
+import numpy as np
 from impunity import convert, convert_value, get_conversion
 
 
@@ -82,6 +83,27 @@ class Converters(unittest.TestCase):
                 self.assertEqual(convert(1, "impunity_pace", "m"), expected)
         finally:
             pint.set_application_registry(default)
+
+    def test_logarithmic_units(self) -> None:
+        for value, source, target, expected in (
+            (10, "dBm", "mW", 10),
+            (30, "dBm", "W", 1),
+            (1, "W", "dBm", 30),
+            (10, "dBW", "dBm", 40),
+            (3, "dB", "dimensionless", 1.9952623),
+            (2, "dimensionless", "dB", 3.0103),
+            (1, "Np", "dB", 8.6858896),
+        ):
+            with self.subTest(f"{source} -> {target}"):
+                self.assertAlmostEqual(
+                    convert(value, source, target), expected, places=5
+                )
+        array = convert(np.array([0.0, 10.0, 20.0]), "dBm", "mW")
+        np.testing.assert_allclose(array, [1, 10, 100])
+
+        self.assertAlmostEqual(get_conversion("dBW", "dBm").offset, 30)
+        with self.assertRaisesRegex(ValueError, "not linear"):
+            get_conversion("dBm", "mW")
 
 
 if __name__ == "__main__":
