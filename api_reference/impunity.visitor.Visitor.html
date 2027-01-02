@@ -76,7 +76,10 @@
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.imported_units"><code class="docutils literal notranslate"><span class="pre">Visitor.imported_units()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.is_absolute"><code class="docutils literal notranslate"><span class="pre">Visitor.is_absolute()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.is_annotated_type"><code class="docutils literal notranslate"><span class="pre">Visitor.is_annotated_type()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.is_convertible"><code class="docutils literal notranslate"><span class="pre">Visitor.is_convertible()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.is_list_annotation"><code class="docutils literal notranslate"><span class="pre">Visitor.is_list_annotation()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.is_logarithmic"><code class="docutils literal notranslate"><span class="pre">Visitor.is_logarithmic()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.levels"><code class="docutils literal notranslate"><span class="pre">Visitor.levels()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.node_convert"><code class="docutils literal notranslate"><span class="pre">Visitor.node_convert()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.signature"><code class="docutils literal notranslate"><span class="pre">Visitor.signature()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#impunity.visitor.Visitor.temperatures"><code class="docutils literal notranslate"><span class="pre">Visitor.temperatures()</span></code></a></li>
@@ -369,12 +372,51 @@ calls on children if any.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.is_convertible">
+<span class="sig-name descname"><span class="pre">is_convertible</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">received</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expected</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.is_convertible" title="Link to this definition"></a></dt>
+<dd><p>False between logarithmic and linear units, e.g. from dBm to mW.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="impunity.visitor.Visitor.is_list_annotation">
 <span class="sig-name descname"><span class="pre">is_list_annotation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.is_list_annotation" title="Link to this definition"></a></dt>
 <dd><p>Is it a list of values with a unit, e.g. Annotated[list, “m”]?</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.is_logarithmic">
+<span class="sig-name descname"><span class="pre">is_logarithmic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">unit</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.is_logarithmic" title="Link to this definition"></a></dt>
+<dd><p>Is it a unit such as dB or dBm?</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="impunity.visitor.Visitor.levels">
+<span class="sig-name descname"><span class="pre">levels</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">operator</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">first</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">second</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#impunity.visitor.Visitor.levels" title="Link to this definition"></a></dt>
+<dd><p>Unit of a sum with logarithmic units, and expected unit of the
+second term. The unit is None if the sum has no meaning.</p>
+<ul class="simple">
+<li><p>dB + dB is in dB, and dBm + dB in dBm;</p></li>
+<li><p>dBm - dBm is a ratio, in dB;</p></li>
+<li><p>dBm + dBm, or dBm + mW, are not sums of powers.</p></li>
+</ul>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -437,6 +479,7 @@ accordingly and returns it.</p>
 <li><p>degC + K and degC - K: the second one is a difference;</p></li>
 <li><p>K + degC and K - degC: the second one is converted to K.</p></li>
 </ul>
+<p>Logarithmic units are not absolute values either: see <cite>levels</cite>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="impunity.quantityNode.html#impunity.quantityNode.QuantityNode" title="impunity.quantityNode.QuantityNode"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuantityNode</span></code></a></span></p>

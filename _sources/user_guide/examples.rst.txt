@@ -276,6 +276,50 @@ not converted:
     # Warning: degC
     print(meaningless(20, 15))  # 35
 
+Decibels
+--------
+
+Gains in dB can be added to a level in dBm, and the difference of two levels is in
+dB:
+
+.. code-block:: python
+
+    dBm = Annotated[Any, "dBm"]
+    dB = Annotated[Any, "dB"]
+
+    @impunity
+    def received_power(power: Annotated[Any, "dBW"], gain: dB) -> dBm:
+        return power + gain
+
+    @impunity
+    def margin(level: dBm, sensitivity: dBm) -> dB:
+        return level - sensitivity
+
+    print(received_power(10, -60))  # -20
+    print(margin(-90, -95))  # 5
+
+From decibels to watts, or to a ratio, the conversion is not a factor. The
+decorator does not do it, and logs a warning:
+
+.. code-block:: python
+
+    @impunity
+    def not_linear(level: dBm) -> Annotated[Any, "mW"]:
+        return level
+
+    # Warning: The conversion from dBm to mW is not linear
+    print(not_linear(20))  # 20
+
+Use ``impunity.convert`` instead:
+
+.. code-block:: python
+
+    from impunity import convert
+
+    print(convert(20, "dBm", "mW"))  # 100
+
+The :doc:`checker` does not know these units yet, and reports them as unknown.
+
 Nested functions and comprehensions
 -----------------------------------
 
