@@ -64,6 +64,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="decorator_options.html">Decorator Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="checker.html">Static checker</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../unit_guideline.html">Unit Guideline</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">API</span></p>
@@ -407,7 +408,8 @@ comprehensions and lambdas are separate, even if they have the same name:</p>
 <h2><a class="toc-backref" href="#id11" role="doc-backlink">What is not converted</a><a class="headerlink" href="#what-is-not-converted" title="Link to this heading"></a></h2>
 <p>The decorator does not convert comparisons, tuples, calls to methods, calls to
 functions without the decorator, nor calls to NumPy and <code class="docutils literal notranslate"><span class="pre">math</span></code> functions.
-There is no warning, and <strong>the result may be wrong</strong>:</p>
+There is no warning, and <strong>the result may be wrong</strong>. The <a class="reference internal" href="checker.html"><span class="doc">Static checker</span></a> finds
+these mistakes.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@impunity</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">compared</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">,</span> <span class="n">altitude</span><span class="p">:</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
     <span class="k">return</span> <span class="n">height</span> <span class="o">&gt;=</span> <span class="n">altitude</span>  <span class="c1"># 1 ft is not higher than 1 m</span>

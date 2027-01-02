@@ -321,7 +321,8 @@ What is not converted
 
 The decorator does not convert comparisons, tuples, calls to methods, calls to
 functions without the decorator, nor calls to NumPy and ``math`` functions.
-There is no warning, and **the result may be wrong**:
+There is no warning, and **the result may be wrong**. The :doc:`checker` finds
+these mistakes.
 
 .. code-block:: python
 

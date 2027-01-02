@@ -1,0 +1,434 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Static checker &mdash; Impunity 0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=2709fde1"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Unit Guideline" href="../unit_guideline.html" />
+    <link rel="prev" title="Decorator Parameters" href="decorator_options.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Impunity
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="decorator_guide.html">Impunity Decorator Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="decorator_options.html">Decorator Parameters</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Static checker</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#run-the-checker">Run the checker</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#errors-and-warnings">Errors and warnings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#example-with-and-without-the-decorator">Example: with and without the decorator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#example-what-the-decorator-misses">Example: what the decorator misses</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#example-imported-variables">Example: imported variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#example-methods-of-a-class">Example: methods of a class</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#example-unknown-units-with-strict">Example: unknown units, with <code class="docutils literal notranslate"><span class="pre">--strict</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#without-the-decorator">Without the decorator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ignore-a-line">Ignore a line</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../unit_guideline.html">Unit Guideline</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api.html">API reference</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Annotations</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../string_annotation.html">String Annotations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../annotated.html">The Annotated object</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Advanced Topic</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../how.html">How Does It Work ?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../perf_improvement.html">Performance Analysis</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../contribute.html">Contribute to impunity</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Impunity</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Static checker</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/user_guide/checker.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="static-checker">
+<h1>Static checker<a class="headerlink" href="#static-checker" title="Link to this heading"></a></h1>
+<p>The decorator converts values when the code runs. The checker is a second,
+complementary tool: it reads the code, without running or modifying it, and
+finds the mistakes that the decorator cannot fix.</p>
+<nav class="contents local" id="contents">
+<ul class="simple">
+<li><p><a class="reference internal" href="#run-the-checker" id="id9">Run the checker</a></p></li>
+<li><p><a class="reference internal" href="#errors-and-warnings" id="id10">Errors and warnings</a></p></li>
+<li><p><a class="reference internal" href="#example-with-and-without-the-decorator" id="id11">Example: with and without the decorator</a></p></li>
+<li><p><a class="reference internal" href="#example-what-the-decorator-misses" id="id12">Example: what the decorator misses</a></p></li>
+<li><p><a class="reference internal" href="#example-imported-variables" id="id13">Example: imported variables</a></p></li>
+<li><p><a class="reference internal" href="#example-methods-of-a-class" id="id14">Example: methods of a class</a></p></li>
+<li><p><a class="reference internal" href="#example-unknown-units-with-strict" id="id15">Example: unknown units, with <code class="docutils literal notranslate"><span class="pre">--strict</span></code></a></p></li>
+<li><p><a class="reference internal" href="#without-the-decorator" id="id16">Without the decorator</a></p></li>
+<li><p><a class="reference internal" href="#ignore-a-line" id="id17">Ignore a line</a></p></li>
+</ul>
+</nav>
+<section id="run-the-checker">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">Run the checker</a><a class="headerlink" href="#run-the-checker" title="Link to this heading"></a></h2>
+<p>The checker is written in Rust, and is not in the Python package yet. Build it
+from the repository:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/achevrot/impunity
+<span class="nb">cd</span><span class="w"> </span>impunity
+cargo<span class="w"> </span>build<span class="w"> </span>--release
+</pre></div>
+</div>
+<p>Then run it on files or folders:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>target/release/impunity<span class="w"> </span>path/to/project/src
+</pre></div>
+</div>
+<p>Useful options:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--strict</span></code> also lists the values with an unknown unit, and fails if there
+are any;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--search-path</span> <span class="pre">path/to/other/src</span></code> tells where to find imported packages;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--color</span> <span class="pre">never</span></code> removes the colors (<code class="docutils literal notranslate"><span class="pre">always</span></code>, <code class="docutils literal notranslate"><span class="pre">auto</span></code>).</p></li>
+</ul>
+<p>The exit status is 0 if there are only warnings, 1 if there are errors and 2 if
+the arguments are not valid.</p>
+</section>
+<section id="errors-and-warnings">
+<h2><a class="toc-backref" href="#id10" role="doc-backlink">Errors and warnings</a><a class="headerlink" href="#errors-and-warnings" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>error</strong>, in red: the result would be wrong. The units are not compatible, or
+they are but nothing converts the value.</p></li>
+<li><p><strong>warning</strong>, in yellow: the units are different, and <code class="docutils literal notranslate"><span class="pre">&#64;impunity</span></code> converts the
+value. The code is right, as long as the decorator is there.</p></li>
+<li><p><strong>unchecked</strong>, in cyan, with <code class="docutils literal notranslate"><span class="pre">--strict</span></code> only: the checker does not know the
+unit of a value, and trusts the annotation.</p></li>
+</ul>
+</section>
+<section id="example-with-and-without-the-decorator">
+<h2><a class="toc-backref" href="#id11" role="doc-backlink">Example: with and without the decorator</a><a class="headerlink" href="#example-with-and-without-the-decorator" title="Link to this heading"></a></h2>
+<p>The same difference between feet and meters is an error or a warning, depending
+on the decorator. Meters and seconds are always an error.</p>
+<div class="literal-block-wrapper docutils container" id="id1">
+<div class="code-block-caption"><span class="caption-text">climb.py</span><a class="headerlink" href="#id1" title="Link to this code"></a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Any</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">impunity</span><span class="w"> </span><span class="kn">import</span> <span class="n">impunity</span>
+
+<span class="n">m</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">]</span>
+<span class="n">ft</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"ft"</span><span class="p">]</span>
+<span class="n">s</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"s"</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">without</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">height</span>
+
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">converted</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">height</span>
+
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">incompatible</span><span class="p">(</span><span class="n">duration</span><span class="p">:</span> <span class="n">s</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">duration</span>
+</pre></div>
+</div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>climb.py:11:12: error: return value: explicit conversion required ft -&gt; m
+climb.py:16:12: warning: return value: implicit conversion ft -&gt; m by @impunity
+climb.py:21:12: error: return value: expected m got s
+1 file(s) checked: 2 error(s), 1 warning(s), 0 value(s) with an unknown unit
+</pre></div>
+</div>
+</section>
+<section id="example-what-the-decorator-misses">
+<h2><a class="toc-backref" href="#id12" role="doc-backlink">Example: what the decorator misses</a><a class="headerlink" href="#example-what-the-decorator-misses" title="Link to this heading"></a></h2>
+<p>The decorator does not convert comparisons, the arguments of NumPy functions,
+nor the values taken from lists (see <a class="reference internal" href="examples.html"><span class="doc">Examples</span></a>). It says nothing, but the
+checker does:</p>
+<div class="literal-block-wrapper docutils container" id="id2">
+<div class="code-block-caption"><span class="caption-text">missed.py</span><a class="headerlink" href="#id2" title="Link to this code"></a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">impunity</span><span class="w"> </span><span class="kn">import</span> <span class="n">impunity</span>
+
+<span class="n">m</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">]</span>
+<span class="n">ft</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"ft"</span><span class="p">]</span>
+<span class="n">deg</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"deg"</span><span class="p">]</span>
+
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compared</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">,</span> <span class="n">altitude</span><span class="p">:</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">height</span> <span class="o">&gt;=</span> <span class="n">altitude</span>
+
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compared_in_meters</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">,</span> <span class="n">altitude</span><span class="p">:</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="n">height_m</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="n">height</span>
+    <span class="k">return</span> <span class="n">height_m</span> <span class="o">&gt;=</span> <span class="n">altitude</span>
+
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sine</span><span class="p">(</span><span class="n">angle</span><span class="p">:</span> <span class="n">deg</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span>
+
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">from_list</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">m</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="p">]</span>
+    <span class="n">y</span><span class="p">:</span> <span class="n">ft</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">y</span><span class="p">,</span> <span class="o">*</span><span class="n">_</span> <span class="o">=</span> <span class="n">values</span>
+    <span class="k">return</span> <span class="n">y</span>
+</pre></div>
+</div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>missed.py:14:12: error: comparison: explicit conversion required m -&gt; ft (not done by @impunity here)
+missed.py:19:19: warning: implicit conversion ft -&gt; m by @impunity
+missed.py:25:19: error: argument of `np.sin`: explicit conversion required deg -&gt; rad (not done by @impunity here)
+missed.py:32:13: error: explicit conversion required m -&gt; ft (not done by @impunity here)
+1 file(s) checked: 3 error(s), 1 warning(s), 0 value(s) with an unknown unit
+</pre></div>
+</div>
+<p>Assign the value to a variable with the expected unit first, as in
+<code class="docutils literal notranslate"><span class="pre">compared_in_meters</span></code>: the error becomes a warning.</p>
+</section>
+<section id="example-imported-variables">
+<h2><a class="toc-backref" href="#id13" role="doc-backlink">Example: imported variables</a><a class="headerlink" href="#example-imported-variables" title="Link to this heading"></a></h2>
+<p>The checker reads the imported modules too. The decorator converts a variable
+imported at the top level, but not in a function:</p>
+<div class="literal-block-wrapper docutils container" id="id3">
+<div class="code-block-caption"><span class="caption-text">constants.py</span><a class="headerlink" href="#id3" title="Link to this code"></a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Any</span>
+
+<span class="n">HEIGHT</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"ft"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1000</span>
+</pre></div>
+</div>
+</div>
+<div class="literal-block-wrapper docutils container" id="id4">
+<div class="code-block-caption"><span class="caption-text">heights.py</span><a class="headerlink" href="#id4" title="Link to this code"></a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Any</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">HEIGHT</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">impunity</span><span class="w"> </span><span class="kn">import</span> <span class="n">impunity</span>
+
+<span class="n">m</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">]</span>
+
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">top_level</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">HEIGHT</span>
+
+
+<span class="nd">@impunity</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">local_import</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">HEIGHT</span> <span class="k">as</span> <span class="n">local</span>
+
+    <span class="k">return</span> <span class="n">local</span>
+</pre></div>
+</div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>heights.py:12:12: warning: return value: implicit conversion ft -&gt; m by @impunity
+heights.py:19:12: error: return value: explicit conversion required ft -&gt; m (not done by @impunity here)
+1 file(s) checked: 1 error(s), 1 warning(s), 0 value(s) with an unknown unit
+</pre></div>
+</div>
+</section>
+<section id="example-methods-of-a-class">
+<h2><a class="toc-backref" href="#id14" role="doc-backlink">Example: methods of a class</a><a class="headerlink" href="#example-methods-of-a-class" title="Link to this heading"></a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">ignore_methods=True</span></code>, only the methods with their own decorator are
+converted:</p>
+<div class="literal-block-wrapper docutils container" id="id5">
+<div class="code-block-caption"><span class="caption-text">aircraft.py</span><a class="headerlink" href="#id5" title="Link to this code"></a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Any</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">impunity</span><span class="w"> </span><span class="kn">import</span> <span class="n">impunity</span>
+
+<span class="n">m</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">]</span>
+<span class="n">ft</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"ft"</span><span class="p">]</span>
+
+
+<span class="nd">@impunity</span><span class="p">(</span><span class="n">ignore_methods</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Aircraft</span><span class="p">:</span>
+    <span class="n">altitude</span><span class="p">:</span> <span class="n">m</span> <span class="o">=</span> <span class="mi">1000</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">ignored</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">altitude</span> <span class="o">+</span> <span class="n">height</span>
+
+    <span class="nd">@impunity</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decorated</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">altitude</span> <span class="o">+</span> <span class="n">height</span>
+</pre></div>
+</div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>aircraft.py:14:16: error: explicit conversion required ft -&gt; m
+aircraft.py:18:16: warning: implicit conversion ft -&gt; m by @impunity
+1 file(s) checked: 1 error(s), 1 warning(s), 0 value(s) with an unknown unit
+</pre></div>
+</div>
+</section>
+<section id="example-unknown-units-with-strict">
+<h2><a class="toc-backref" href="#id15" role="doc-backlink">Example: unknown units, with <code class="docutils literal notranslate"><span class="pre">--strict</span></code></a><a class="headerlink" href="#example-unknown-units-with-strict" title="Link to this heading"></a></h2>
+<p>A value without a unit is not an error, but it is never silent:</p>
+<div class="literal-block-wrapper docutils container" id="id6">
+<div class="code-block-caption"><span class="caption-text">unknown.py</span><a class="headerlink" href="#id6" title="Link to this code"></a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">somewhere</span>
+
+<span class="n">m</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">altitude</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">somewhere</span><span class="o">.</span><span class="n">measure</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown.py:9:12: unchecked: return value: unit unknown, assumed in m (call to `somewhere.measure`)
+1 file(s) checked: 0 error(s), 0 warning(s), 1 value(s) with an unknown unit
+</pre></div>
+</div>
+<p>Without <code class="docutils literal notranslate"><span class="pre">--strict</span></code>, only the last line is printed, and the exit status is 0.</p>
+</section>
+<section id="without-the-decorator">
+<h2><a class="toc-backref" href="#id16" role="doc-backlink">Without the decorator</a><a class="headerlink" href="#without-the-decorator" title="Link to this heading"></a></h2>
+<p>The checker works alone too. Conversions are then written in the code, either
+with <code class="docutils literal notranslate"><span class="pre">impunity.convert</span></code> or with a factor which has a unit:</p>
+<div class="literal-block-wrapper docutils container" id="id7">
+<div class="code-block-caption"><span class="caption-text">explicit.py</span><a class="headerlink" href="#id7" title="Link to this code"></a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">impunity</span><span class="w"> </span><span class="kn">import</span> <span class="n">convert</span>
+
+<span class="n">m</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">]</span>
+<span class="n">ft</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="s2">"ft"</span><span class="p">]</span>
+
+<span class="n">M_PER_FT</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="s2">"m/ft"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.3048</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">with_convert</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">convert</span><span class="p">(</span><span class="n">height</span><span class="p">,</span> <span class="s2">"ft"</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">with_factor</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">height</span> <span class="o">*</span> <span class="n">M_PER_FT</span>
+</pre></div>
+</div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>1 file(s) checked: 0 error(s), 0 warning(s), 0 value(s) with an unknown unit
+</pre></div>
+</div>
+</section>
+<section id="ignore-a-line">
+<h2><a class="toc-backref" href="#id17" role="doc-backlink">Ignore a line</a><a class="headerlink" href="#ignore-a-line" title="Link to this heading"></a></h2>
+<p>Add the comment <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">impunity:</span> <span class="pre">ignore</span></code> at the end of a line to hide its errors
+and warnings:</p>
+<div class="literal-block-wrapper docutils container" id="id8">
+<div class="code-block-caption"><span class="caption-text">ignored.py</span><a class="headerlink" href="#id8" title="Link to this code"></a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
+
+<span class="n">m</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">]</span>
+<span class="n">ft</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="s2">"ft"</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">same_number</span><span class="p">(</span><span class="n">height</span><span class="p">:</span> <span class="n">ft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">m</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">height</span>  <span class="c1"># impunity: ignore</span>
+</pre></div>
+</div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>1 file(s) checked: 0 error(s), 0 warning(s), 0 value(s) with an unknown unit
+</pre></div>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="decorator_options.html" class="btn btn-neutral float-left" title="Decorator Parameters" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../unit_guideline.html" class="btn btn-neutral float-right" title="Unit Guideline" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2023, Antoine Chevrot.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
