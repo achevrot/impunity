@@ -155,7 +155,9 @@ to transform the code if necessary</p>
 <dt>impunity_func<span class="classifier">dict[tuple[str, str], Callable]</span></dt><dd><p>Dictionnary of Callables to keep track of functions
 tracked by impunity</p>
 </dd>
-<dt>ureg<span class="classifier">pint.UnitRegistry</span></dt><dd><p>Unit Registry from Pint to manage UoMs.</p>
+<dt>ureg<span class="classifier">pint.ApplicationRegistry</span></dt><dd><p>Unit Registry from Pint to manage UoMs. It is the one used by
+pint.Unit: building another one is slow, and it would not know
+the units defined by the user.</p>
 </dd>
 </dl>
 </dd>
