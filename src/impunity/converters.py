@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Optional
 
 import pint
 from pint import UnitRegistry
-
-_DEFAULT_REGISTRY = UnitRegistry()
 
 
 @dataclass(frozen=True)
@@ -43,14 +42,29 @@ def get_conversion(
     source_unit: Optional[str],
     target_unit: Optional[str],
     *,
-    registry: UnitRegistry = _DEFAULT_REGISTRY,
+    registry: Optional[UnitRegistry] = None,
 ) -> Conversion:
     """Return a reusable conversion from ``source_unit`` to ``target_unit``.
 
     ``None`` is treated as dimensionless/unknown only when both sides are
     ``None``. In all other cases, Pint will raise for incompatible units.
+
+    The default registry is the application registry of Pint. Conversions are
+    computed once for each pair of units and each registry.
     """
 
+    if registry is None:
+        # the registry itself: the user may replace it
+        registry = pint.get_application_registry().get()
+    return _get_conversion(source_unit, target_unit, registry)
+
+
+@lru_cache(maxsize=1024)
+def _get_conversion(
+    source_unit: Optional[str],
+    target_unit: Optional[str],
+    registry: UnitRegistry,
+) -> Conversion:
     if source_unit == target_unit:
         unit = source_unit or "dimensionless"
         return Conversion(unit, unit, 1.0, 0.0)
@@ -78,7 +92,7 @@ def convert_value(
     source_unit: Optional[str],
     target_unit: Optional[str],
     *,
-    registry: UnitRegistry = _DEFAULT_REGISTRY,
+    registry: Optional[UnitRegistry] = None,
 ) -> Any:
     """Convert ``value`` from ``source_unit`` to ``target_unit``.
 

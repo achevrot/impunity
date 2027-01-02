@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest import mock
 
 import pint
 
@@ -45,6 +46,42 @@ class Converters(unittest.TestCase):
         self.assertEqual(convert(1, None, None), 1)
         with self.assertRaises(pint.DimensionalityError):
             convert(1, None, "m")
+
+    def test_conversions_are_computed_once(self) -> None:
+        convert(1, "ft", "m")
+        registry = pint.get_application_registry().get()
+        with mock.patch.object(
+            registry, "Quantity", side_effect=AssertionError("computed again")
+        ):
+            self.assertAlmostEqual(convert(2, "ft", "m"), 0.6096)
+            self.assertIs(get_conversion("ft", "m"), get_conversion("ft", "m"))
+
+    def test_errors_are_not_cached(self) -> None:
+        registry = pint.UnitRegistry()
+        with self.assertRaises(pint.UndefinedUnitError):
+            convert(1, "impunity_stride", "m", registry=registry)
+        registry.define("impunity_stride = 1.5 * meter")
+        self.assertEqual(
+            convert(2, "impunity_stride", "m", registry=registry), 3
+        )
+
+    def test_registries_are_not_mixed_up(self) -> None:
+        first, second = pint.UnitRegistry(), pint.UnitRegistry()
+        first.define("impunity_pace = 1 * meter")
+        second.define("impunity_pace = 2 * meter")
+        for registry, expected in ((first, 1), (second, 2), (first, 1)):
+            self.assertEqual(
+                convert(1, "impunity_pace", "m", registry=registry), expected
+            )
+
+        # the one chosen by the user
+        default = pint.get_application_registry().get()
+        try:
+            for registry, expected in ((first, 1), (second, 2)):
+                pint.set_application_registry(registry)
+                self.assertEqual(convert(1, "impunity_pace", "m"), expected)
+        finally:
+            pint.set_application_registry(default)
 
 
 if __name__ == "__main__":
