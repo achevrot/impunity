@@ -20,7 +20,6 @@ from typing import (
 )
 
 import pint
-from pint import UnitRegistry
 from typing_extensions import Annotated, Protocol, TypedDict, TypeGuard
 
 from .quantityNode import QuantityNode, Unit
@@ -213,13 +212,15 @@ class Visitor(ast.NodeTransformer):
         impunity_func : dict[tuple[str, str], Callable]
             Dictionnary of Callables to keep track of functions
             tracked by impunity
-        ureg : pint.UnitRegistry
-            Unit Registry from Pint to manage UoMs.
+        ureg : pint.ApplicationRegistry
+            Unit Registry from Pint to manage UoMs. It is the one used by
+            pint.Unit: building another one is slow, and it would not know
+            the units defined by the user.
     """
 
     # tuple[module_name, qualified_function_name]
     impunity_func: ClassVar[dict[tuple[str, str], Callable[..., Any]]] = {}
-    ureg: ClassVar[UnitRegistry] = UnitRegistry()
+    ureg: ClassVar[pint.ApplicationRegistry] = pint.get_application_registry()
     current_module: str = ""
 
     def __init__(
