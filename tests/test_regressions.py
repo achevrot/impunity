@@ -1,10 +1,16 @@
 # No `from __future__ import annotations` here: string annotations must be
 # understood as units even when they are not stringified a second time.
 import asyncio
+import os
+import subprocess
+import sys
+import tempfile
 import unittest
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional
 
+import pint
 from typing_extensions import Annotated
 
 from impunity import impunity
@@ -502,6 +508,45 @@ class Regressions(unittest.TestCase):
                 return a, b
 
         self.assertEqual(g(), ([], []))
+
+    def test_single_registry(self) -> None:
+        # in a new process: other tests may build their own registry
+        code = """
+import gc
+import pint
+from impunity import impunity
+
+def count():
+    return sum(isinstance(x, pint.UnitRegistry) for x in gc.get_objects())
+
+assert count() == 0, "a registry is built by the import"
+
+@impunity
+def f(h: "ft") -> "m":
+    return h
+
+assert abs(f(1) - 0.3048) < 1e-9
+assert count() == 1, "there are several registries"
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "single_registry.py"
+            path.write_text(code, encoding="utf-8")
+            process = subprocess.run(
+                [sys.executable, str(path)],
+                capture_output=True,
+                text=True,
+                env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)},
+            )
+        self.assertEqual(process.returncode, 0, process.stderr)
+
+    def test_units_of_the_application_registry(self) -> None:
+        pint.get_application_registry().define("impunity_step = 0.75 * meter")
+
+        @impunity
+        def f(d: "impunity_step") -> meter:  # type: ignore  # noqa: F821
+            return d
+
+        self.assertEqual(f(2), 1.5)
 
 
 if __name__ == "__main__":
