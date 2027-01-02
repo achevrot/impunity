@@ -1,9 +1,17 @@
 name: rust
 
 on:
+  # the commits of a pull request are tested once, by pull_request
   push:
+    branches:
+      - main
   pull_request:
   workflow_dispatch:
+
+# a new commit in a pull request replaces the previous one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
